@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import PeriodicRiesz.Energy.RiemannSum
 public import PeriodicRiesz.Rearrangement.OneDim
 public import TauCeti.MeasureTheory.Function.SchwarzRearrangement
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Convergence
@@ -61,22 +62,43 @@ theorem theorem2 {f g : Euc d → ℝ≥0∞} (hf : Measurable f) (hg : Measurab
 
 /-- The rearrangement of the indicator of a set of finite measure is the indicator of the open
 centred ball with the same measure. -/
-theorem rearrangement_indicator_one (hd : 0 < d) {D : Set (Euc d)} (hD : MeasurableSet D)
-    {r : ℝ} (hr : volume (ball (0 : Euc d) r) = volume D) :
-    rearrangement (D.indicator 1) =
-      (ball (0 : Euc d) r).indicator (1 : Euc d → ℝ≥0∞) := by
-  sorry
+theorem rearrangement_indicator_one {D : Set (Euc d)} {r : ℝ}
+    (hr : volume (ball (0 : Euc d) r) = volume D) :
+    rearrangement (D.indicator 1) = (ball (0 : Euc d) r).indicator (1 : Euc d → ℝ≥0∞) := by
+  rw [rearrangement_eq_schwarzRearrangement]
+  change TauCeti.schwarzRearrangement volume (D.indicator fun _ ↦ 1) = _
+  rw [TauCeti.schwarzRearrangement_indicator, ← hr]
+  congr 1
+  ext x
+  rw [mem_ball, dist_zero_right]
+  constructor
+  · intro hx
+    by_contra hc
+    exact absurd (measure_mono (ball_subset_ball (not_lt.1 hc))) (not_le.2 hx)
+  · intro hx
+    change volume (ball (0 : Euc d) ‖x‖) < volume (ball (0 : Euc d) r)
+    have h0 : 0 < r := (norm_nonneg x).trans_lt hx
+    rcases Nat.eq_zero_or_pos d with rfl | h
+    · have : x = 0 := Subsingleton.elim _ _
+      subst this
+      simpa using measure_ball_pos volume (0 : Euc 0) h0
+    · have : Nonempty (Fin d) := ⟨⟨0, h⟩⟩
+      rw [EuclideanSpace.volume_ball, EuclideanSpace.volume_ball]
+      refine ENNReal.mul_lt_mul_left ?_ ENNReal.ofReal_ne_top
+        (ENNReal.pow_lt_pow_left Fintype.card_ne_zero ((ENNReal.ofReal_lt_ofReal_iff h0).2 hx))
+      exact (ENNReal.ofReal_pos.2 (div_pos (by positivity)
+        (Real.Gamma_pos_of_pos (by positivity)))).ne'
 
 /-- The radius of the ball `D^*`: `|B(0, r)| = |D|` for `r = (d |D| / ω_{d-1})^{1/d}`. -/
 theorem volume_ball_rearrangement (hd : 0 < d) {V : ℝ} (hV : 0 ≤ V) :
     volume (ball (0 : Euc d) ((d * V / sphereArea d) ^ (1 / (d : ℝ)))) = ENNReal.ofReal V := by
   sorry
 
-/-- Among the bounded sets of a given measure, the ball has the largest energy `I_ν^D(t)`,
+/-- Among the sets of a given finite measure, the ball has the largest energy `I_ν^D(t)`,
 `0 < t < d`. -/
-theorem contEnergy_le_ball {D : Set (Euc d)} (hD : MeasurableSet D) (hDb : Bornology.IsBounded D)
-    {r : ℝ} (hr : volume (ball (0 : Euc d) r) = volume D) {t : ℝ} (ht : 0 < t) (htd : t < d)
-    (Λ : Submodule ℤ (Euc d)) :
+theorem contEnergy_le_ball {D : Set (Euc d)} (hD : MeasurableSet D) {r : ℝ}
+    (hr : volume (ball (0 : Euc d) r) = volume D) {t : ℝ} (ht : 0 < t)
+    (htd : t < d) (Λ : Submodule ℤ (Euc d)) :
     contEnergy (dualMeasure Λ) D t ≤ contEnergy (dualMeasure Λ) (ball 0 r) t := by
   sorry
 

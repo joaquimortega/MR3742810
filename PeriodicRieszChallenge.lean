@@ -788,10 +788,9 @@ theorem theorem2 {f g : Euc d → ℝ≥0∞} (hf : Measurable f) (hg : Measurab
 
 /-- The rearrangement of the indicator of a set of finite measure is the indicator of the open
 centred ball with the same measure. -/
-theorem rearrangement_indicator_one (hd : 0 < d) {D : Set (Euc d)} (hD : MeasurableSet D)
-    {r : ℝ} (hr : volume (ball (0 : Euc d) r) = volume D) :
-    rearrangement (D.indicator 1) =
-      (ball (0 : Euc d) r).indicator (1 : Euc d → ℝ≥0∞) := by
+theorem rearrangement_indicator_one {D : Set (Euc d)} {r : ℝ}
+    (hr : volume (ball (0 : Euc d) r) = volume D) :
+    rearrangement (D.indicator 1) = (ball (0 : Euc d) r).indicator (1 : Euc d → ℝ≥0∞) := by
   sorry
 
 /-- The radius of the ball `D^*`: `|B(0, r)| = |D|` for `r = (d |D| / ω_{d-1})^{1/d}`. -/
@@ -799,11 +798,11 @@ theorem volume_ball_rearrangement (hd : 0 < d) {V : ℝ} (hV : 0 ≤ V) :
     volume (ball (0 : Euc d) ((d * V / sphereArea d) ^ (1 / (d : ℝ)))) = ENNReal.ofReal V := by
   sorry
 
-/-- Among the bounded sets of a given measure, the ball has the largest energy `I_ν^D(t)`,
+/-- Among the sets of a given finite measure, the ball has the largest energy `I_ν^D(t)`,
 `0 < t < d`. -/
-theorem contEnergy_le_ball {D : Set (Euc d)} (hD : MeasurableSet D) (hDb : Bornology.IsBounded D)
-    {r : ℝ} (hr : volume (ball (0 : Euc d) r) = volume D) {t : ℝ} (ht : 0 < t) (htd : t < d)
-    (Λ : Submodule ℤ (Euc d)) :
+theorem contEnergy_le_ball {D : Set (Euc d)} (hD : MeasurableSet D) {r : ℝ}
+    (hr : volume (ball (0 : Euc d) r) = volume D) {t : ℝ} (ht : 0 < t)
+    (htd : t < d) (Λ : Submodule ℤ (Euc d)) :
     contEnergy (dualMeasure Λ) D t ≤ contEnergy (dualMeasure Λ) (ball 0 r) t := by
   sorry
 
@@ -880,7 +879,7 @@ theorem integral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet 
 
 /-- The Fourier transform of the indicator of a ball:
 `𝓕 𝟙_{B(0, r)}(ξ) = r^{d/2} J_{d/2}(2πr|ξ|) / |ξ|^{d/2}`. -/
-theorem fourier_indicator_ball (hd : 0 < d) {r : ℝ} (hr : 0 < r) {ξ : Euc d} (hξ : ξ ≠ 0) :
+theorem fourier_indicator_ball {r : ℝ} (hr : 0 < r) {ξ : Euc d} (hξ : ξ ≠ 0) :
     𝓕 ((ball (0 : Euc d) r).indicator (1 : Euc d → ℂ)) ξ =
       ((r ^ ((d : ℝ) / 2) * realBesselJ ((d : ℝ) / 2) (2 * π * r * ‖ξ‖) / ‖ξ‖ ^ ((d : ℝ) / 2) : ℝ) :
         ℂ) := by

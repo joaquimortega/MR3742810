@@ -9,8 +9,8 @@ J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some determinantal process
 | `M03_Epstein.md` | `Potential/Epstein` | Section 1.3, Remark 2 (Terras) | M02 |
 | `M04_Expected.md` | `Energy/Expected`, `Energy/Examples` | (3), Theorem 1, Remark 1, Section 1.2.2 | M01, M02 |
 | `M05_Asymptotic.md` | `Energy/RiemannSum`, `Energy/Asymptotic` | Definition 2, Proposition 2, (5) | M04 |
-| `M06_Rearrangement.md` | `Rearrangement/OneDim`, `Rearrangement/Riesz` | Theorem 2 and the discussion after it | `Defs`, Tau Ceti |
-| `M07_Bessel.md` | `Special/BesselIntegral`, `Special/BallEnergy` | Proposition 3 | M05 (`RiemannSum`), M06 |
+| `M06_Rearrangement.md` | `Rearrangement/OneDim`, `Rearrangement/Riesz` | Theorem 2 and the discussion after it | M05 (`RiemannSum`), Tau Ceti |
+| `M07_Bessel.md` | `Special/BesselIntegral`, `Special/BallEnergy` | Proposition 3 | M02 (`Fourier`), M05 (`RiemannSum`), M06 |
 | `M08_UpperBound.md` | `UpperBound` | Section 2.1, Remark 2 | all |
 
 Logical order of the paper: Proposition 1 (two-point intensity) + mean of `F` → formula (3) → Fourier coefficients of `F` → Theorem 1 → Riemann sums → Proposition 2 → rearrangement: the ball is the best domain → its energy with

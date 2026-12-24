@@ -26,7 +26,7 @@ example (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
       ((d * (ZLattice.covolume (latticeOf b))⁻¹ / sphereArea d) ^ (1 / (d : ℝ)))) = volume.real D :=
       mul_right_cancel₀ hcov.ne' (by rw [h1, mul_comm, hv])
     exact h1'
-  have h3 := contEnergy_le_ball hD hDb hvol hds (by linarith) (latticeOf b)
+  have h3 := contEnergy_le_ball hD hvol hds (by linarith) (latticeOf b)
   have h4 : C ≤ constA d s := secondOrderTerm_le_constA b hs hsd hC
   have hk : 0 ≤ π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
         (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) := by

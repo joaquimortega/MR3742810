@@ -38,7 +38,7 @@ theorem integral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet 
 
 /-- The Fourier transform of the indicator of a ball:
 `𝓕 𝟙_{B(0, r)}(ξ) = r^{d/2} J_{d/2}(2πr|ξ|) / |ξ|^{d/2}`. -/
-theorem fourier_indicator_ball (hd : 0 < d) {r : ℝ} (hr : 0 < r) {ξ : Euc d} (hξ : ξ ≠ 0) :
+theorem fourier_indicator_ball {r : ℝ} (hr : 0 < r) {ξ : Euc d} (hξ : ξ ≠ 0) :
     𝓕 ((ball (0 : Euc d) r).indicator (1 : Euc d → ℂ)) ξ =
       ((r ^ ((d : ℝ) / 2) * realBesselJ ((d : ℝ) / 2) (2 * π * r * ‖ξ‖) / ‖ξ‖ ^ ((d : ℝ) / 2) : ℝ) :
         ℂ) := by

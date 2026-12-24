@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import PeriodicRiesz.Defs
+public import PeriodicRiesz.Potential.Fourier
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussSummation
 
