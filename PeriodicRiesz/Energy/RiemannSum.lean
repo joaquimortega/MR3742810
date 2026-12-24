@@ -24,7 +24,7 @@ namespace PeriodicRiesz
 
 variable {d : ℕ} (L : Submodule ℤ (Euc d)) [DiscreteTopology L] [IsZLattice ℝ L]
 
-/-- The kernel `|x - y|^{-t}`, `0 ≤ t < d`, is integrable on `D × D` for a bounded `D`. -/
+/-- The kernel `|x - y|^{-t}`, `t < d`, is integrable on `D × D` for a bounded `D`. -/
 theorem integrableOn_norm_sub_rpow {D : Set (Euc d)} (hD : Bornology.IsBounded D)
     (hm : MeasurableSet D) {t : ℝ} (ht : t < d) :
     IntegrableOn (fun p : Euc d × Euc d ↦ ‖p.1 - p.2‖ ^ (-t)) (D ×ˢ D) (volume.prod volume) := by

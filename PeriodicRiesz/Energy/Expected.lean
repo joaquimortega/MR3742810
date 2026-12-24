@@ -30,6 +30,16 @@ theorem integrable_energy_dppMeasure (hs : 0 < s) (hsd : s < d) {κ : Finset (Eu
       (dppMeasure (torusMeasure b) (latticeKernel κ) κ.card) := by
   sorry
 
+/-- The first formula of Section 2: `𝔼 E_{s,Λ}(ω) = ∫_{Ω²} (K(u, u) K(v, v) - |K(u, v)|²)
+F_{s,Λ}(u - v) dμ(u) dμ(v)`. -/
+theorem integral_energy_dppMeasure (hs : 0 < s) (hsd : s < d) {κ : Finset (Euc d)}
+    (hκ : (κ : Set (Euc d)) ⊆ dualLattice (latticeOf b)) :
+    ∫ ω, energy (latticeOf b) s ω ∂dppMeasure (torusMeasure b) (latticeKernel κ) κ.card =
+      ∫ p : Euc d × Euc d, ((latticeKernel κ p.1 p.1 * latticeKernel κ p.2 p.2).re -
+          ‖latticeKernel κ p.1 p.2‖ ^ 2) * (periodicRiesz (latticeOf b) s (p.1 - p.2)).re
+        ∂(torusMeasure b).prod (torusMeasure b) := by
+  sorry
+
 /-- **Formula (3).** `𝔼 E_{s,Λ}(ω) = 2π^{d/2} |Λ|⁻¹ / (Γ(s/2) (d - s)) t² - ∫_Ω |K(u, 0)|²
 F_{s,Λ}(u) dμ(u)`, where `t` is the number of points. -/
 theorem integral_energy_dppMeasure_eq_sub (hs : 0 < s) (hsd : s < d) {κ : Finset (Euc d)}
@@ -58,6 +68,15 @@ theorem theorem1 (hs : 0 < s) (hsd : s < d) {κ : Finset (Euc d)}
 theorem integral_energy_uniform (hs : 0 < s) (hsd : s < d) (n : ℕ) :
     ∫ ω : Fin n → Euc d, energy (latticeOf b) s ω ∂Measure.pi (fun _ ↦ torusMeasure b) =
       meanConst (latticeOf b) s * ((n : ℝ) ^ 2 - n) := by
+  sorry
+
+/-- **Remark 1.** The expected energy of the determinantal process is at most the one of the same
+number of independent uniform points. -/
+theorem integral_energy_dppMeasure_le_uniform (hs : 0 < s) (hsd : s < d) {κ : Finset (Euc d)}
+    (hκ : (κ : Set (Euc d)) ⊆ dualLattice (latticeOf b)) :
+    ∫ ω, energy (latticeOf b) s ω ∂dppMeasure (torusMeasure b) (latticeKernel κ) κ.card ≤
+      ∫ ω : Fin κ.card → Euc d, energy (latticeOf b) s ω
+        ∂Measure.pi (fun _ ↦ torusMeasure b) := by
   sorry
 
 /-- **Remark 1**, two points: among the sets `κ = {w, w'} ⊆ Λ^*` the sum of Theorem 1 is maximal

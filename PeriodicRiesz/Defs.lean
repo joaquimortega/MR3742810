@@ -153,6 +153,13 @@ def dualMeasure (Λ : Submodule ℤ (Euc d)) : Measure (Euc d) :=
 def contEnergy (ν : Measure (Euc d)) (D : Set (Euc d)) (t : ℝ) : ℝ :=
   ∫ x in D, ∫ y in D, ‖x - y‖ ^ (-t) ∂ν ∂ν
 
+/-- The symmetric decreasing rearrangement `f^*(x) = sup {t | |B(0, |x|)| < |{f > t}|}` of a
+function `f ≥ 0`: a radial nonincreasing function whose superlevel sets have the measure of those
+of `f`. It is `TauCeti.schwarzRearrangement` for the Lebesgue measure, see
+`rearrangement_eq_schwarzRearrangement`. -/
+def rearrangement (f : Euc d → ℝ≥0∞) (x : Euc d) : ℝ≥0∞ :=
+  ⨆ (t : ℝ≥0∞) (_ : volume (ball (0 : Euc d) ‖x‖) < volume {y | t < f y}), t
+
 /-- The area `ω_{d-1} = d π^{d/2} / Γ(d/2 + 1)` of the unit sphere of `ℝ^d`. -/
 def sphereArea (d : ℕ) : ℝ := d * (π ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2 + 1))
 

@@ -78,10 +78,17 @@ theorem mem_span_exp_iff {N : ℕ} {f : Euc d → ℂ} :
         ∀ x, Laplacian.laplacian f x = -(4 * π ^ 2 * N) * f x := by
   sorry
 
-/-- The eigenspace has dimension `r_d(N)`. -/
+/-- The characters `e^{2πi⟨u, λ⟩}`, `λ ∈ ℤ^d`, are linearly independent. -/
 theorem linearIndependent_exp (d : ℕ) :
     LinearIndependent ℂ fun (n : Fin d → ℤ) (u : Euc d) ↦
       Complex.exp (2 * π * Complex.I * (inner ℝ u (intVec n) : ℝ)) := by
+  sorry
+
+/-- The eigenspace of eigenvalue `-4π² N` has dimension `r_d(N)`. -/
+theorem finrank_span_exp (d N : ℕ) :
+    Module.finrank ℂ (Submodule.span ℂ ((fun (n : Fin d → ℤ) (u : Euc d) ↦
+        Complex.exp (2 * π * Complex.I * (inner ℝ u (intVec n) : ℝ))) '' sphereFrequencies d N)) =
+      (sphereFrequencies d N).card := by
   sorry
 
 end PeriodicRiesz

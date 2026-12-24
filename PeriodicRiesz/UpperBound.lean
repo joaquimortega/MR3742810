@@ -48,10 +48,10 @@ theorem minEnergy_div_mono (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [I
   sorry
 
 /-- Section 2.1: `C_{s,d} ≤ -π^{s-d/2} Γ((d-s)/2) / (Γ(s/2) |Λ|^{1-s/d}) I_ν^D(d - s)` for every
-bounded open `D` with a boundary of measure zero and `|D| |Λ| = 1`. -/
+bounded measurable `D` with `|D| |Λ| = 1`. -/
 theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
-    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) {D : Set (Euc d)} (hD : IsOpen D)
-    (hDb : Bornology.IsBounded D) (hf : volume (frontier D) = 0)
+    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) {D : Set (Euc d)} (hD : MeasurableSet D)
+    (hDb : Bornology.IsBounded D)
     (hv : ZLattice.covolume (latticeOf b) * volume.real D = 1) :
     C ≤ -(π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
         (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) *
@@ -76,6 +76,11 @@ theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 <
     (hΛ : ZLattice.covolume (latticeOf b) = 1) {C : ℝ}
     (hC : HasSecondOrderTerm (latticeOf b) s C) :
     C ≤ (epsteinZeta (latticeOf b) s).re := by
+  sorry
+
+/-- Section 1.3: `C_{s,d} < 0`. -/
+theorem secondOrderTerm_neg (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {C : ℝ}
+    (hC : HasSecondOrderTerm (latticeOf b) s C) : C < 0 := by
   sorry
 
 /-! ### Remark 2 -/

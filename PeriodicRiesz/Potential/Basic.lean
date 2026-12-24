@@ -25,6 +25,11 @@ namespace PeriodicRiesz
 
 variable {d : ℕ} (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
+/-- For `Re s > d` the series `ζ_Λ(s; x) = ∑_v |x + v|^{-s}` converges absolutely. -/
+theorem summable_norm_epsteinHurwitz {s : ℂ} (hs : (d : ℝ) < s.re) (x : Euc d) :
+    Summable fun v : Λ ↦ ‖((‖x + v‖ : ℝ) : ℂ) ^ (-s)‖ := by
+  sorry
+
 /-- For `s ≤ d` the series `∑_v |x + v|^{-s}` diverges for all `x`. -/
 theorem not_summable_norm_rpow (hd : 0 < d) {s : ℝ} (hs : s ≤ d) (x : Euc d) :
     ¬ Summable fun v : Λ ↦ ‖x + v‖ ^ (-s) := by
@@ -47,7 +52,7 @@ theorem differentiable_periodicRiesz {x : Euc d} (hx : x ∉ Λ) :
 
 /-- `F_{s,Λ}(x) = ζ_Λ(s; x) + 2π^{d/2} |Λ|⁻¹ / (Γ(s/2) (d - s))` for `Re s > d`. With
 `differentiable_periodicRiesz` this is the analytic continuation of `ζ_Λ(s; x)` to `ℂ \ {d}`. -/
-theorem periodicRiesz_eq_epsteinHurwitz_add (hd : 0 < d) {s : ℂ} (hs : (d : ℝ) < s.re) {x : Euc d}
+theorem periodicRiesz_eq_epsteinHurwitz_add {s : ℂ} (hs : (d : ℝ) < s.re) {x : Euc d}
     (hx : x ∉ Λ) :
     periodicRiesz Λ s x = epsteinHurwitz Λ s x +
       2 * (π : ℂ) ^ ((d : ℂ) / 2) * ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ /
@@ -76,8 +81,7 @@ theorem continuousOn_periodicRiesz (s : ℂ) :
 
 /-- For `s > 0`, `F_{s,Λ}` tends to `+∞` at the points of the lattice. This is why the energy of a
 configuration with two points equal modulo `Λ` is `+∞`. -/
-theorem tendsto_periodicRiesz_nhdsWithin (hd : 0 < d) {s : ℝ} (hs : 0 < s) {v : Euc d}
-    (hv : v ∈ Λ) :
+theorem tendsto_periodicRiesz_nhdsWithin {s : ℝ} (hs : 0 < s) {v : Euc d} (hv : v ∈ Λ) :
     Tendsto (fun x ↦ (periodicRiesz Λ s x).re) (𝓝[≠] v) atTop := by
   sorry
 

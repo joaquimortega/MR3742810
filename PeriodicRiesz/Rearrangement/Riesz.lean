@@ -26,6 +26,13 @@ namespace PeriodicRiesz
 
 variable {d : ℕ}
 
+/-- The rearrangement of the paper is the Schwarz rearrangement of Tau Ceti. -/
+theorem rearrangement_eq_schwarzRearrangement (f : Euc d → ℝ≥0∞) :
+    rearrangement f = TauCeti.schwarzRearrangement volume f := by
+  funext x
+  rw [TauCeti.schwarzRearrangement_eq_schwarzProfile, TauCeti.schwarzProfile_def]
+  rfl
+
 /-- A Steiner symmetrization of both sets does not decrease the interaction of `A` and `B` for the
 kernel `𝟙_{|x - y| < r}`. -/
 theorem interaction_le_steinerSymmetrization {A B : Set (Euc d)} (hA : MeasurableSet A)
@@ -49,15 +56,14 @@ nonincreasing `H ≥ 0`, `∫∫ f(x) g(y) H(|x - y|) dx dy ≤ ∫∫ f^*(x) g^
 theorem theorem2 {f g : Euc d → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) {H : ℝ → ℝ≥0∞}
     (hH : AntitoneOn H (Ici 0)) :
     ∫⁻ x, ∫⁻ y, f x * g y * H ‖x - y‖ ≤
-      ∫⁻ x, ∫⁻ y, TauCeti.schwarzRearrangement volume f x *
-        TauCeti.schwarzRearrangement volume g y * H ‖x - y‖ := by
+      ∫⁻ x, ∫⁻ y, rearrangement f x * rearrangement g y * H ‖x - y‖ := by
   sorry
 
 /-- The rearrangement of the indicator of a set of finite measure is the indicator of the open
 centred ball with the same measure. -/
-theorem schwarzRearrangement_indicator_one (hd : 0 < d) {D : Set (Euc d)} (hD : MeasurableSet D)
+theorem rearrangement_indicator_one (hd : 0 < d) {D : Set (Euc d)} (hD : MeasurableSet D)
     {r : ℝ} (hr : volume (ball (0 : Euc d) r) = volume D) :
-    TauCeti.schwarzRearrangement volume (D.indicator 1) =
+    rearrangement (D.indicator 1) =
       (ball (0 : Euc d) r).indicator (1 : Euc d → ℝ≥0∞) := by
   sorry
 

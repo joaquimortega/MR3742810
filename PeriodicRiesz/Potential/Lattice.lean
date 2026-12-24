@@ -43,6 +43,12 @@ theorem covolume_dualLattice (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] 
 
 variable (b : Basis (Fin d) ℝ (Euc d))
 
+/-- `Λ^* = (A^t)⁻¹ ℤ^d`, where the columns of `A` are the vectors of the basis. -/
+theorem mem_dualLattice_latticeOf {x : Euc d} :
+    x ∈ dualLattice (latticeOf b) ↔
+      ∃ n : Fin d → ℤ, (Matrix.of fun i j ↦ b j i).transpose.mulVec x = fun i ↦ (n i : ℝ) := by
+  sorry
+
 /-- `|Λ| = |det A|`, where the columns of `A` are the vectors of the basis. -/
 theorem covolume_latticeOf :
     ZLattice.covolume (latticeOf b) = |(Matrix.of fun i j ↦ b j i).det| := by
@@ -58,9 +64,15 @@ theorem integral_tsum_torusMeasure {f : Euc d → ℂ} (hf : Integrable f) :
       ((ZLattice.covolume (latticeOf b) : ℝ) : ℂ)⁻¹ * ∫ x, f x := by
   sorry
 
+/-- The translates of a `Λ`-periodic integrable function are integrable on the torus. -/
+theorem integrable_torusMeasure_add_right {E : Type*} [NormedAddCommGroup E] {f : Euc d → E}
+    (hf : ∀ v ∈ latticeOf b, ∀ x, f (x + v) = f x) (hi : Integrable f (torusMeasure b))
+    (a : Euc d) : Integrable (fun u ↦ f (u + a)) (torusMeasure b) := by
+  sorry
+
 /-- The integral over the torus of a `Λ`-periodic function does not change with a translation. -/
-theorem integral_torusMeasure_add_right {f : Euc d → ℂ}
-    (hf : ∀ v ∈ latticeOf b, ∀ x, f (x + v) = f x) (a : Euc d) :
+theorem integral_torusMeasure_add_right {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : Euc d → E} (hf : ∀ v ∈ latticeOf b, ∀ x, f (x + v) = f x) (a : Euc d) :
     ∫ u, f (u + a) ∂torusMeasure b = ∫ u, f u ∂torusMeasure b := by
   sorry
 

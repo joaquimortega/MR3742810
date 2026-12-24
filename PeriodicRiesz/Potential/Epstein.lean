@@ -25,7 +25,7 @@ namespace PeriodicRiesz
 variable {d : ℕ} (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
 /-- `ζ_Λ(s) = ∑_{v ∈ Λ \ {0}} |v|^{-s}` for `Re s > d`. -/
-theorem epsteinZeta_eq_tsum (hd : 0 < d) {s : ℂ} (hs : (d : ℝ) < s.re) :
+theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
     epsteinZeta Λ s = ∑' v : {v : Λ // v ≠ 0}, ((‖(v : Euc d)‖ : ℝ) : ℂ) ^ (-s) := by
   sorry
 
