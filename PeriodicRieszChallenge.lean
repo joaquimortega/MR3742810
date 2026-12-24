@@ -33,6 +33,8 @@ namespace Real
 end Real
 namespace Set
 end Set
+namespace TauCeti
+end TauCeti
 namespace Topology
 end Topology
 
@@ -216,6 +218,8 @@ open MeasureTheory ProbabilityTheory Set Filter Topology
 
 open scoped ENNReal
 
+open TauCeti
+
 namespace PeriodicRiesz
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SigmaFinite μ] {n : ℕ} {K : X → X → ℂ}
@@ -281,6 +285,8 @@ public section
 open MeasureTheory ProbabilityTheory Set Filter Topology
 
 open scoped ENNReal
+
+open TauCeti
 
 namespace PeriodicRiesz
 
@@ -404,7 +410,9 @@ open scoped ENNReal Real
 
 namespace PeriodicRiesz
 
-variable {d : ℕ} (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+variable {d : ℕ}
+
+variable (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
 /-- For `Re s > d` the series `ζ_Λ(s; x) = ∑_v |x + v|^{-s}` converges absolutely. -/
 theorem summable_norm_epsteinHurwitz {s : ℂ} (hs : (d : ℝ) < s.re) (x : Euc d) :
@@ -416,6 +424,7 @@ theorem not_summable_norm_rpow (hd : 0 < d) {s : ℝ} (hs : s ≤ d) (x : Euc d)
     ¬ Summable fun v : Λ ↦ ‖x + v‖ ^ (-s) := by
   sorry
 
+omit [IsZLattice ℝ Λ] in
 /-- The first sum in (1) converges absolutely, for all `s` and `x`. -/
 theorem summable_norm_nearTerm (s : ℂ) (x : Euc d) :
     Summable fun v : Λ ↦ ‖nearTerm s ‖x + v‖‖ := by
@@ -442,6 +451,7 @@ theorem periodicRiesz_eq_epsteinHurwitz_add {s : ℂ} (hs : (d : ℝ) < s.re) {x
 
 variable {Λ}
 
+omit [IsZLattice ℝ Λ] in
 /-- For real `s` the values of `F_{s,Λ}` are real. -/
 theorem periodicRiesz_im (s : ℝ) (x : Euc d) : (periodicRiesz Λ s x).im = 0 := by
   sorry
@@ -563,9 +573,9 @@ theorem integral_energy_dppMeasure_le_uniform (hs : 0 < s) (hsd : s < d) {κ : F
   sorry
 
 /-- **Remark 1**, two points: among the sets `κ = {w, w'} ⊆ Λ^*` the sum of Theorem 1 is maximal
-exactly when `w - w'` is a shortest nonzero vector of `Λ^*`. -/
-theorem sum_pair_maximal_iff (hsd : s < d) {w w' : Euc d} (hne : w ≠ w')
-    (hw : w ∈ dualLattice (latticeOf b)) (hw' : w' ∈ dualLattice (latticeOf b)) :
+exactly when `w - w'` is a shortest nonzero vector of `Λ^*`. (The equivalence does not need that
+`w` and `w'` are in `Λ^*`.) -/
+theorem sum_pair_maximal_iff (hsd : s < d) {w w' : Euc d} (hne : w ≠ w') :
     (∀ z ∈ dualLattice (latticeOf b), ∀ z' ∈ dualLattice (latticeOf b), z ≠ z' →
         ∑ p ∈ {z, z'}, ∑ q ∈ {z, z'} with q ≠ p, 1 / ‖p - q‖ ^ (d - s) ≤
           ∑ p ∈ {w, w'}, ∑ q ∈ {w, w'} with q ≠ p, 1 / ‖p - q‖ ^ (d - s)) ↔
@@ -734,6 +744,7 @@ theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
 theorem differentiableOn_epsteinZeta : DifferentiableOn ℂ (epsteinZeta Λ) {(d : ℂ)}ᶜ := by
   sorry
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
 /-- `ζ_Λ(0) = -1`. -/
 theorem epsteinZeta_zero : epsteinZeta Λ 0 = -1 := by
   sorry
@@ -771,7 +782,7 @@ public section
 
 open MeasureTheory Metric Set Filter Topology
 
-open scoped ENNReal Real
+open scoped ENNReal Real symmDiff
 
 namespace PeriodicRiesz
 
