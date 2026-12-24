@@ -8,31 +8,27 @@ module
 public import PeriodicRiesz.Energy.RiemannSum
 public import PeriodicRiesz.Rearrangement.OneDim
 public import TauCeti.MeasureTheory.Function.SchwarzRearrangement
+import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Convergence
 
 /-!
 # Riesz's rearrangement inequality
 
-Theorem 2 of the paper, and its consequence for the energy of a domain: among the sets of a given
-measure the ball has the largest energy. The proof uses Steiner symmetrizations, whose convergence
-to a ball is in Tau Ceti.
+Theorem 2 of J. Marzo and J. Ortega-Cerdà, *Expected Riesz energy of some determinantal processes on
+flat tori*, Constr. Approx. 47 (2018), 75–88 (`theorem2`), and its consequence for the energy of a
+domain: among the sets of a given measure the ball has the largest energy (`contEnergy_le_ball`).
+The paper quotes the inequality; the proof here uses Steiner symmetrizations, whose convergence to a
+ball is in Tau Ceti. See item 3 of Section 2 and item 12 of Section 1 of `NOTEBOOK.md`.
 
 ## Implementation notes
 
 `riesz_interval` is applied on each pair of lines parallel to the direction of symmetrization
-(`interaction_eq_lintegral_lines`).
-
-SIMPLIFICATION (`riesz_ball`): no splicing of sequences of directions is needed. First `n`
-symmetrizations bring `A` close to its ball; then `k` further ones, chosen for the symmetral of
-`B`, bring `B` close to its ball, and `A` stays close.
-
-SIMPLIFICATION (`theorem2`): the three layer cakes are done one after the other, and the case
-`d = 0` needs no separate argument (`radial_eq_univ_or_ae_eq_ball`).
-
-NOTEBOOK (paper, Theorem 2): `f` and `g` must be measurable, and for the usual `f^*` their level
-sets must have finite measure; `H` is a function on `[0, ∞)`, not on `ℝ^d`. After it, `S^{d-1}` is
-the unit sphere, not the unit ball.
+(`interaction_eq_lintegral_lines`). In `riesz_ball` no splicing of sequences of directions is
+needed: first `n` symmetrizations bring `A` close to its ball; then `k` further ones, chosen for the
+symmetral of `B`, bring `B` close to its ball, and `A` stays close. In `theorem2` the three layer
+cakes are done one after the other, and the case `d = 0` needs no separate argument
+(`radial_eq_univ_or_ae_eq_ball`).
 -/
 
 public section
@@ -50,14 +46,6 @@ theorem rearrangement_eq_schwarzRearrangement (f : Euc d → ℝ≥0∞) :
   funext x
   rw [TauCeti.schwarzRearrangement_eq_schwarzProfile, TauCeti.schwarzProfile_def]
   rfl
-
-/-- The function `x ↦ |B ∩ B(x, r)|` is measurable. -/
-private theorem measurable_volume_inter_ball_euc {B : Set (Euc d)} (hB : MeasurableSet B)
-    (r : ℝ) : Measurable fun x : Euc d ↦ volume (B ∩ ball x r) := by
-  have hm : MeasurableSet {p : Euc d × Euc d | p.2 ∈ B ∧ dist p.2 p.1 < r} :=
-    (measurable_snd hB).inter
-      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
-  exact measurable_measure_prodMk_left (ν := volume) hm
 
 /-- The interaction of `A` and `B` in the orthogonal coordinates along the unit vector `e`: an
 integral over the pairs of parallel lines of the interactions on the line. -/
@@ -104,7 +92,7 @@ private theorem interaction_eq_lintegral_lines {A B : Set (Euc d)} (hA : Measura
       and_congr_right fun _ ↦ hdist x' y' σ τ
     exact indicator_eq_indicator hiff rfl
   have hf : Measurable (A.indicator fun x ↦ volume (B ∩ ball x r)) :=
-    (measurable_volume_inter_ball_euc hB r).indicator hA
+    (measurable_measure_inter_ball volume hB r).indicator hA
   rw [← lintegral_indicator hA,
     TauCeti.lintegral_eq_lintegral_lintegral_line e he hf.aemeasurable]
   refine lintegral_congr fun x' ↦ ?_
@@ -151,51 +139,19 @@ theorem interaction_le_steinerSymmetrization {A B : Set (Euc d)} (hA : Measurabl
   exact riesz_interval (hA.preimage (hcont.measurable.comp measurable_prodMk_left))
     (hB.preimage (hcont.measurable.comp measurable_prodMk_left)) _
 
-/-- Tonelli: the measure of `S ∩ B(x, r)`, integrated over `x`, is `|S| |B(0, r)|`. -/
-private theorem lintegral_volume_inter_ball_euc {S : Set (Euc d)} (hS : MeasurableSet S) (r : ℝ) :
-    ∫⁻ x, volume (S ∩ ball x r) = volume S * volume (ball (0 : Euc d) r) := by
-  have hm : MeasurableSet {p : Euc d × Euc d | p.2 ∈ S ∧ dist p.2 p.1 < r} :=
-    (measurable_snd hS).inter
-      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
-  have h := Measure.prod_apply (μ := volume) (ν := volume) hm
-  rw [Measure.prod_apply_symm hm] at h
-  have h1 : ∀ y, volume ((fun x ↦ (x, y)) ⁻¹' {p : Euc d × Euc d | p.2 ∈ S ∧ dist p.2 p.1 < r}) =
-      S.indicator (fun _ ↦ volume (ball (0 : Euc d) r)) y := by
-    intro y
-    by_cases hy : y ∈ S
-    · rw [indicator_of_mem hy, ← Measure.addHaar_ball_center volume y r]
-      congr 1
-      ext x
-      simp [hy, dist_comm]
-    · simp [hy]
-  simp only [h1] at h
-  rw [lintegral_indicator_const hS, mul_comm] at h
-  exact h.symm
+/-- Balls with centre `0` are ordered as their volumes. -/
+private theorem ball_subset_ball_of_volume_le {r s : ℝ}
+    (h : volume (ball (0 : Euc d) r) ≤ volume (ball (0 : Euc d) s)) :
+    ball (0 : Euc d) r ⊆ ball 0 s := by
+  rw [← Measure.setOf_addHaar_ball_norm_lt_addHaar_ball volume r,
+    ← Measure.setOf_addHaar_ball_norm_lt_addHaar_ball volume s]
+  exact fun x (hx : _ < _) ↦ hx.trans_le h
 
 /-- Balls of the same volume with the same centre `0` are equal. -/
 private theorem ball_eq_ball_of_volume_eq {r s : ℝ}
     (h : volume (ball (0 : Euc d) r) = volume (ball (0 : Euc d) s)) :
-    ball (0 : Euc d) r = ball 0 s := by
-  wlog hrs : r ≤ s generalizing r s
-  · exact (this h.symm (le_of_not_ge hrs)).symm
-  rcases le_or_gt s 0 with hs | hs
-  · rw [ball_eq_empty.2 hs, ball_eq_empty.2 (hrs.trans hs)]
-  rcases hrs.eq_or_lt with rfl | hlt
-  · rfl
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · rcases le_or_gt r 0 with hr | hr
-    · rw [ball_eq_empty.2 hr, measure_empty] at h
-      exact absurd h (measure_ball_pos volume _ hs).ne
-    · ext x
-      rw [Subsingleton.elim x 0]
-      simp [hr, hs]
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  refine absurd h (ne_of_lt ?_)
-  rw [EuclideanSpace.volume_ball, EuclideanSpace.volume_ball]
-  refine ENNReal.mul_lt_mul_left ?_ ENNReal.ofReal_ne_top
-    (ENNReal.pow_lt_pow_left Fintype.card_ne_zero ((ENNReal.ofReal_lt_ofReal_iff hs).2 hlt))
-  exact (ENNReal.ofReal_pos.2 (div_pos (by positivity)
-    (Real.Gamma_pos_of_pos (by positivity)))).ne'
+    ball (0 : Euc d) r = ball 0 s :=
+  (ball_subset_ball_of_volume_le h.le).antisymm (ball_subset_ball_of_volume_le h.ge)
 
 /-- The interaction does not decrease along successive Steiner symmetrizations. -/
 private theorem interaction_le_iterate {A B : Set (Euc d)} (hA : MeasurableSet A)
@@ -238,9 +194,9 @@ private theorem interaction_le_add {A B A' B' : Set (Euc d)} (hA : MeasurableSet
       · exact Or.inl ⟨h, hy.2⟩
       · exact Or.inr ⟨⟨hy.1, h⟩, hy.2⟩
     refine (lintegral_mono hpt).trans ?_
-    rw [lintegral_add_left (measurable_volume_inter_ball_euc hB' r)]
+    rw [lintegral_add_left (measurable_measure_inter_ball volume hB' r)]
     refine add_le_add le_rfl ((setLIntegral_le_lintegral _ _).trans ?_)
-    rw [lintegral_volume_inter_ball_euc (hB.diff hB')]
+    rw [lintegral_measure_inter_ball volume (hB.diff hB')]
     exact mul_le_mul_left (measure_mono subset_union_left) _
   refine h1.trans ((add_le_add h2 le_rfl).trans_eq ?_)
   rw [add_mul, add_assoc, add_comm (volume (B ∆ B') * _)]
@@ -381,14 +337,9 @@ private theorem interaction_layerCake {f g h : Euc d → ℝ≥0∞} (hf : Measu
         volume ({y | ENNReal.ofReal t < g y} ∩ {y | ENNReal.ofReal u < h (x - y)}) := by
     intro x
     have hhx : Measurable fun y ↦ h (x - y) := hh.comp (measurable_const.sub measurable_id)
-    rw [lintegral_mul_eq_lintegral_superlevel hg hhx]
-    refine lintegral_congr fun t ↦ ?_
-    have h1 := lintegral_mul_eq_lintegral_superlevel
-      (μ := volume.restrict {y | ENNReal.ofReal t < g y}) hhx (measurable_const (a := 1))
-    simp only [mul_one, setLIntegral_one] at h1
-    rw [h1]
-    refine lintegral_congr fun u ↦ ?_
-    rw [Measure.restrict_apply (measurableSet_lt measurable_const hhx), inter_comm]
+    simp only [mul_comm (g _), inter_comm {y | _ < g y}]
+    exact TauCeti.lintegral_mul_eq_lintegral_lintegral_measure_inter volume hhx.aemeasurable
+      hg.aemeasurable
   have hJ : Measurable fun x ↦ ∫⁻ y, g y * h (x - y) :=
     Measurable.lintegral_prod_right' (ν := volume) (f := fun p ↦ g p.2 * h (p.1 - p.2))
       ((hg.comp measurable_snd).mul hsub)
@@ -467,12 +418,7 @@ private theorem riesz_superlevel {f g : Euc d → ℝ≥0∞} (hf : Measurable f
     · rw [TauCeti.setOf_lt_schwarzRearrangement_eq_univ volume f s htop]
       exact subset_univ _
     obtain ⟨r, -, hr, hrv⟩ := TauCeti.exists_setOf_lt_schwarzRearrangement_eq_ball volume f s htop
-    rw [hr]
-    rw [← hrv] at h
-    rcases h.lt_or_eq with h | h
-    · refine ball_subset_ball (le_of_not_ge fun hle ↦ ?_)
-      exact not_le.2 h (measure_mono (ball_subset_ball hle))
-    · exact (ball_eq_ball_of_volume_eq h).subset
+    exact hr ▸ ball_subset_ball_of_volume_le (h.trans_eq hrv.symm)
   set S := {x | s < f x}
   set T := {y | t < g y}
   have hSm : MeasurableSet S := measurableSet_lt measurable_const hf
@@ -506,7 +452,7 @@ private theorem riesz_superlevel {f g : Euc d → ℝ≥0∞} (hf : Measurable f
       rw [← hm.measure_iUnion, ← iUnion_inter]
       simp only [Tk, hunion]
     have hmk : ∀ k, Measurable fun x ↦ (Sk k).indicator (fun x ↦ volume (Tk k ∩ ball x R)) x :=
-      fun k ↦ (measurable_volume_inter_ball_euc (hTm.inter measurableSet_ball) R).indicator
+      fun k ↦ (measurable_measure_inter_ball volume (hTm.inter measurableSet_ball) R).indicator
         (hSm.inter measurableSet_ball)
     simp only [← lintegral_indicator (hSm.inter measurableSet_ball), ← lintegral_indicator hSm,
       Sk] at hmk ⊢
@@ -580,27 +526,9 @@ theorem rearrangement_indicator_one {D : Set (Euc d)} {r : ℝ}
     rearrangement (D.indicator 1) = (ball (0 : Euc d) r).indicator (1 : Euc d → ℝ≥0∞) := by
   rw [rearrangement_eq_schwarzRearrangement]
   change TauCeti.schwarzRearrangement volume (D.indicator fun _ ↦ 1) = _
-  rw [TauCeti.schwarzRearrangement_indicator, ← hr]
-  congr 1
-  ext x
-  rw [mem_ball, dist_zero_right]
-  constructor
-  · intro hx
-    by_contra hc
-    exact absurd (measure_mono (ball_subset_ball (not_lt.1 hc))) (not_le.2 hx)
-  · intro hx
-    change volume (ball (0 : Euc d) ‖x‖) < volume (ball (0 : Euc d) r)
-    have h0 : 0 < r := (norm_nonneg x).trans_lt hx
-    rcases Nat.eq_zero_or_pos d with rfl | h
-    · have : x = 0 := Subsingleton.elim _ _
-      subst this
-      simpa using measure_ball_pos volume (0 : Euc 0) h0
-    · have : Nonempty (Fin d) := ⟨⟨0, h⟩⟩
-      rw [EuclideanSpace.volume_ball, EuclideanSpace.volume_ball]
-      refine ENNReal.mul_lt_mul_left ?_ ENNReal.ofReal_ne_top
-        (ENNReal.pow_lt_pow_left Fintype.card_ne_zero ((ENNReal.ofReal_lt_ofReal_iff h0).2 hx))
-      exact (ENNReal.ofReal_pos.2 (div_pos (by positivity)
-        (Real.Gamma_pos_of_pos (by positivity)))).ne'
+  rw [TauCeti.schwarzRearrangement_indicator, ← hr,
+    Measure.setOf_addHaar_ball_norm_lt_addHaar_ball volume r]
+  rfl
 
 /-- The radius of the ball `D^*`: `|B(0, r)| = |D|` for `r = (d |D| / ω_{d-1})^{1/d}`. -/
 theorem volume_ball_rearrangement (hd : 0 < d) {V : ℝ} (hV : 0 ≤ V) :

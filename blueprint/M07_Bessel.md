@@ -29,6 +29,13 @@ The paper takes the integral from tables; this proof (Neumann + Weber) is ours.
   `fourierConst d s ∫∫_{D×D}|x-y|^{s-d} = ∫|𝓕𝟙_D|²|ξ|^{-s}dξ = r^d∫J_{d/2}(2πr|ξ|)²|ξ|^{-d-s}dξ = r^dω_{d-1}∫_0^∞J_{d/2}(2πrρ)²ρ^{-1-s}dρ = r^dω_{d-1}(2πr)^s∫_0^∞J_{d/2}(t)²t^{-1-s}dt` (polar coordinates: `integral_fun_norm_addHaar`).
   `contEnergy = |Λ|²∫∫`, `r^d = d/(|Λ|ω_{d-1})`: the left side of the proposition is `|Λ|^{2-(1-s/d)}·(d/|Λ|)·(2π)^s(d/ω_{d-1})^{s/d}|Λ|^{-s/d}∫ = d(2π(d/ω_{d-1})^{1/d})^s∫`.
 
+## Implementation notes (BesselIntegral)
+Differences between the final proof and the text of the section `BesselIntegral.lean`.
+* `realBesselJ_half_sq`: the Cauchy product is `Complex.hasSum_regularizedHGFun_zero_singleton_mul`; no Chu–Vandermonde identity is used directly.
+* The duplication formula `Γ((n+1)/2)Γ(n/2+1) = n! 2^{-n}√π` is the public lemma `Gamma_half_mul_Gamma_half_add_one`.
+* Weber's integral is split along (i) and (ii): `integral_realBesselJ_mul_exp_neg_sq`, then the kernel `weberKernel` with its integrability and its two iterated integrals.
+* The value in `integral_realBesselJ_sq` is stated in the printed form, with `Γ(d+1)`, `2^{d+1}` and `Γ((d+1)/2)` (as in `constA`), not in the shorter form.
+
 ## Implementation notes (BallEnergy)
 * `integral_norm_sub_rpow_eq_fourier`: `|𝓕h(ξ)|²` is written as a double integral over `K × K` and Fubini is applied to Bochner integrals (`lintegral_exp_neg_sq_eq_fourier`); Tonelli is used for the integrals in `t` (`lintegral_norm_sub_rpow_eq_fourier`).
   The Gaussian identity comes from `fourier_gaussian_innerProductSpace`.

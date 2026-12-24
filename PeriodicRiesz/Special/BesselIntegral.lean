@@ -14,17 +14,20 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 /-!
 # The integral of the square of a Bessel function
 
-The second part of Proposition 3: `∫_0^∞ J_{d/2}(t)² t^{-1-s} dt`, that the paper takes from the
-tables of Erdélyi, Magnus, Oberhettinger and Tricomi. Here the value is obtained from Neumann's
-formula for `J_{n/2}²` and Weber's integral.
+The second part of Proposition 3 of J. Marzo and J. Ortega-Cerdà, *Expected Riesz energy of some
+determinantal processes on flat tori*, Constr. Approx. 47 (2018), 75–88: the value of
+`∫_0^∞ J_{d/2}(t)² t^{-1-s} dt` for `0 < s < d`, with Gamma functions (`integral_realBesselJ_sq`)
+and with `₂F₁` at `1` (`integral_realBesselJ_sq_eq_hypergeometric`). The paper takes the integral
+from tables; here it is obtained from Neumann's formula for `J_{n/2}²` (`realBesselJ_half_sq`) and
+Weber's integral (`integral_realBesselJ_mul_rpow`). See item 5 of Section 2 and item 2 of Section 3
+of `NOTEBOOK.md`.
 
 ## Implementation notes
 
-* The proof follows the blueprint. Weber's integral uses the Gaussian representation of
-  `t ^ (-(n + s + 2))` and `integral_exp_neg_sq_div_mul_rpow` of `Potential/Fourier`.
-* NOTEBOOK: the paper quotes the value of the integral from tables. Its Gamma form simplifies to
-  `Γ((d-s)/2) Γ((s+1)/2) / (2 √π Γ(s/2+1) Γ((d+s)/2+1))`, and it follows without tables from
-  Neumann's formula and Weber's integral.
+Neumann's formula compares two power series: the Cauchy product for `J_{n/2}²` and the integral,
+term by term, of the series of `J_n(2t cos θ)`. Weber's integral writes `t ^ (-(n + s + 2))` as an
+integral of Gaussian functions, exchanges the integrals, and ends with
+`integral_exp_neg_sq_div_mul_rpow` of `Potential/Fourier`.
 -/
 
 public section
@@ -119,6 +122,17 @@ private lemma integral_cos_rpow_Ioo {s : ℝ} (hs : -1 < s) :
   rw [h2]
   ring
 
+/-- The duplication formula at the half integers:
+`Γ((n+1)/2) Γ(n/2+1) = n! 2^{-n} √π`. -/
+theorem Gamma_half_mul_Gamma_half_add_one (n : ℕ) :
+    Real.Gamma (((n : ℝ) + 1) / 2) * Real.Gamma ((n : ℝ) / 2 + 1) =
+      n.factorial * (2 ^ n)⁻¹ * √π := by
+  have h := Real.Gamma_mul_Gamma_add_half (((n : ℝ) + 1) / 2)
+  rwa [show ((n : ℝ) + 1) / 2 + 1 / 2 = (n : ℝ) / 2 + 1 by ring,
+    show 2 * (((n : ℝ) + 1) / 2) = (n : ℝ) + 1 by ring, Real.Gamma_nat_eq_factorial,
+    show 1 - ((n : ℝ) + 1) = -(n : ℝ) by ring, Real.rpow_neg zero_le_two,
+    Real.rpow_natCast] at h
+
 /-- The power series of `J_{n/2}(t)²`, a Cauchy product. -/
 private lemma hasSum_realBesselJ_half_sq (n : ℕ) {t : ℝ} (ht : 0 < t) :
     HasSum (fun k : ℕ ↦ (-1) ^ k * (t / 2) ^ (n + 2 * k) * (n + 2 * k).factorial /
@@ -203,17 +217,10 @@ theorem realBesselJ_half_sq (n : ℕ) {t : ℝ} (ht : 0 < t) :
       √π / 2 * Real.Gamma (((m : ℝ) + 1) / 2) / Real.Gamma ((m : ℝ) / 2 + 1) := by
     simpa only [Real.rpow_natCast] using
       integral_cos_rpow_Ioo (s := m) (by linarith [m.cast_nonneg (α := ℝ)])
-  have hdup : Real.Gamma (((m : ℝ) + 1) / 2) * Real.Gamma ((m : ℝ) / 2 + 1) =
-      m.factorial * (2 ^ m)⁻¹ * √π := by
-    have h := Real.Gamma_mul_Gamma_add_half (((m : ℝ) + 1) / 2)
-    rwa [show ((m : ℝ) + 1) / 2 + 1 / 2 = (m : ℝ) / 2 + 1 by ring,
-      show 2 * (((m : ℝ) + 1) / 2) = (m : ℝ) + 1 by ring, Real.Gamma_nat_eq_factorial,
-      show 1 - ((m : ℝ) + 1) = -(m : ℝ) by ring, Real.rpow_neg zero_le_two,
-      Real.rpow_natCast] at h
   have hΓ : Real.Gamma ((m : ℝ) / 2 + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
   have hG : Real.Gamma (((m : ℝ) + 1) / 2) =
       m.factorial * (2 ^ m)⁻¹ * √π / Real.Gamma ((m : ℝ) / 2 + 1) :=
-    (eq_div_iff hΓ).2 hdup
+    (eq_div_iff hΓ).2 (Gamma_half_mul_Gamma_half_add_one m)
   have hπ : √π ^ 2 = π := Real.sq_sqrt Real.pi_pos.le
   simp only [hF, ← hm]
   rw [integral_const_mul, hcos, hG, hmk, div_pow]
@@ -329,90 +336,103 @@ private lemma integral_realBesselJ_mul_exp_neg_sq (n : ℕ) {u : ℝ} (hu : 0 < 
   rw [← hL]
   exact h.unique hR
 
+/-- `∫_0^∞ u^q e^{-t² u} du = t^{-(2q+2)} Γ(q+1)` for `q > -1` and `t > 0`. -/
+private lemma integral_rpow_mul_exp_neg_sq_mul {q t : ℝ} (hq : -1 < q) (ht : 0 < t) :
+    ∫ u in Ioi (0 : ℝ), u ^ q * Real.exp (-(t ^ 2 * u)) =
+      t ^ (-(2 * q + 2)) * Real.Gamma (q + 1) := by
+  have h := integral_rpow_mul_exp_neg_mul_rpow one_pos hq (pow_pos ht 2)
+  simp only [Real.rpow_one, neg_mul, div_one, mul_one] at h
+  rw [h, ← Real.rpow_natCast t 2, ← Real.rpow_mul ht.le]
+  congr 2
+  push_cast; ring
+
+/-- The integrand of the double integral behind Weber's integral: the integral in `u` of
+`u^q e^{-t² u}` represents the negative power of `t`. -/
+private noncomputable def weberKernel (n : ℕ) (q t u : ℝ) : ℝ :=
+  realBesselJ n t * t ^ (n + 1) * (u ^ q * Real.exp (-(t ^ 2 * u)))
+
+/-- The integral of `weberKernel` in `u`, with `q = (n+s)/2`. -/
+private lemma integral_weberKernel_snd {n : ℕ} {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫ u in Ioi (0 : ℝ), weberKernel n ((n + s) / 2) t u =
+      Real.Gamma ((n + s) / 2 + 1) * (realBesselJ n t * t ^ (-1 - s)) := by
+  have hq : -1 < ((n : ℝ) + s) / 2 := by linarith [n.cast_nonneg (α := ℝ)]
+  have hprod : t ^ (n + 1) * t ^ (-(2 * (((n : ℝ) + s) / 2) + 2)) = t ^ (-1 - s) := by
+    rw [← Real.rpow_natCast t (n + 1), ← Real.rpow_add ht]
+    congr 1
+    push_cast; ring
+  simp only [weberKernel]
+  rw [integral_const_mul, integral_rpow_mul_exp_neg_sq_mul hq ht, ← hprod]
+  ring
+
+/-- The integral of `weberKernel` in `t`, with `q = (n+s)/2`. -/
+private lemma integral_weberKernel_fst (n : ℕ) (s : ℝ) {u : ℝ} (hu : 0 < u) :
+    ∫ t in Ioi (0 : ℝ), weberKernel n ((n + s) / 2) t u =
+      (2 ^ (n + 1))⁻¹ * (Real.exp (-((1 / 2) ^ 2 / u)) * u ^ ((s - n) / 2 - 1)) := by
+  have h1 : ∫ t in Ioi (0 : ℝ), weberKernel n ((n + s) / 2) t u = u ^ (((n : ℝ) + s) / 2) *
+      ∫ t in Ioi (0 : ℝ), realBesselJ n t * t ^ (n + 1) * Real.exp (-(u * t ^ 2)) := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
+    simp only [weberKernel, mul_comm (t ^ 2) u]
+    ring
+  have h2 : u ^ (((n : ℝ) + s) / 2) = u ^ ((s - n) / 2 - 1) * u ^ (n + 1) := by
+    rw [← Real.rpow_natCast u (n + 1), ← Real.rpow_add hu]
+    congr 1
+    push_cast; ring
+  rw [h1, integral_realBesselJ_mul_exp_neg_sq n hu, h2, mul_pow,
+    show (1 / 2 : ℝ) ^ 2 / u = 1 / (4 * u) by ring]
+  field_simp
+
+/-- `weberKernel` is integrable on `(0, ∞)²`, so the two integrals can be exchanged. -/
+private lemma integrable_weberKernel {n : ℕ} {s : ℝ} (hs : 0 < s) (hsn : s < n) :
+    Integrable (Function.uncurry (weberKernel n ((n + s) / 2)))
+      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
+  have hq : -1 < ((n : ℝ) + s) / 2 := by linarith [n.cast_nonneg (α := ℝ)]
+  have hm : Measurable (Function.uncurry (weberKernel n ((n + s) / 2))) := by
+    have := (continuous_realBesselJ_natCast n).measurable
+    unfold weberKernel Function.uncurry
+    fun_prop
+  refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t (ht : 0 < t) ↦ ?_)
+    simp only [Function.uncurry_apply_pair, weberKernel]
+    refine Integrable.const_mul ?_ _
+    refine (integrableOn_rpow_mul_exp_neg_mul_rpow hq one_pos (pow_pos ht 2)).congr_fun
+      (fun u _ ↦ ?_) measurableSet_Ioi
+    simp only [Real.rpow_one, neg_mul]
+  · refine ((integrableOn_realBesselJ_mul_rpow hs hsn).norm.const_mul
+        (Real.Gamma (((n : ℝ) + s) / 2 + 1))).congr
+      ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t (ht : 0 < t) ↦ ?_))
+    have h1 : ∫ u in Ioi (0 : ℝ), ‖weberKernel n ((n + s) / 2) t u‖ =
+        ∫ u in Ioi (0 : ℝ), ‖realBesselJ n t * t ^ (n + 1)‖ *
+          (u ^ (((n : ℝ) + s) / 2) * Real.exp (-(t ^ 2 * u))) := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
+      have hp : 0 ≤ u ^ (((n : ℝ) + s) / 2) * Real.exp (-(t ^ 2 * u)) := by positivity
+      simp only [weberKernel, norm_mul (realBesselJ n t * t ^ (n + 1)), Real.norm_of_nonneg hp]
+    have h2 : t ^ (n + 1) * t ^ (-(2 * (((n : ℝ) + s) / 2) + 2)) = t ^ (-1 - s) := by
+      rw [← Real.rpow_natCast t (n + 1), ← Real.rpow_add ht]
+      congr 1
+      push_cast; ring
+    change Real.Gamma (((n : ℝ) + s) / 2 + 1) * ‖realBesselJ n t * t ^ (-1 - s)‖ =
+      ∫ u in Ioi (0 : ℝ), ‖weberKernel n ((n + s) / 2) t u‖
+    rw [h1, integral_const_mul, integral_rpow_mul_exp_neg_sq_mul hq ht, ← h2]
+    simp only [norm_mul, Real.norm_of_nonneg (pow_nonneg ht.le _),
+      Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
+    ring
+
 /-- Weber's integral `∫_0^∞ J_n(t) t^{-1-s} dt = 2^{-1-s} Γ((n-s)/2) / Γ((n+s)/2+1)`, `0 < s < n`.
 -/
 theorem integral_realBesselJ_mul_rpow {n : ℕ} {s : ℝ} (hs : 0 < s) (hsn : s < n) :
     IntegrableOn (fun t ↦ realBesselJ n t * t ^ (-1 - s)) (Ioi 0) ∧
       ∫ t in Ioi (0 : ℝ), realBesselJ n t * t ^ (-1 - s) =
         2 ^ (-1 - s) * Real.Gamma ((n - s) / 2) / Real.Gamma ((n + s) / 2 + 1) := by
-  have hint := integrableOn_realBesselJ_mul_rpow hs hsn
-  refine ⟨hint, ?_⟩
-  set q : ℝ := ((n : ℝ) + s) / 2 with hq
-  have hq1 : -1 < q := by rw [hq]; linarith [n.cast_nonneg (α := ℝ)]
-  have hΓ : 0 < Real.Gamma (q + 1) := Real.Gamma_pos_of_pos (by linarith)
-  set G : ℝ → ℝ → ℝ := fun t u ↦
-    realBesselJ n t * t ^ (n + 1) * (u ^ q * Real.exp (-(t ^ 2 * u))) with hG
-  have hinner {t : ℝ} (ht : 0 < t) :
-      ∫ u in Ioi (0 : ℝ), u ^ q * Real.exp (-(t ^ 2 * u)) =
-        t ^ (-((n : ℝ) + s + 2)) * Real.Gamma (q + 1) := by
-    have h := integral_rpow_mul_exp_neg_mul_rpow one_pos hq1 (pow_pos ht 2)
-    simp only [Real.rpow_one, neg_mul, div_one, mul_one] at h
-    rw [h, ← Real.rpow_natCast t 2, ← Real.rpow_mul ht.le]
-    congr 2
-    rw [hq]; push_cast; ring
-  have hprod {t : ℝ} (ht : 0 < t) : t ^ (n + 1) * t ^ (-((n : ℝ) + s + 2)) = t ^ (-1 - s) := by
-    rw [← Real.rpow_natCast t (n + 1), ← Real.rpow_add ht]
-    congr 1
-    push_cast; ring
-  have hG1 {t : ℝ} (ht : 0 < t) : ∫ u in Ioi (0 : ℝ), G t u =
-      Real.Gamma (q + 1) * (realBesselJ n t * t ^ (-1 - s)) := by
-    simp only [hG]
-    rw [integral_const_mul, hinner ht, ← hprod ht]
-    ring
-  have hGint : Integrable (Function.uncurry G)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-    have hm : Measurable (Function.uncurry G) := by
-      have := (continuous_realBesselJ_natCast n).measurable
-      simp only [hG, Function.uncurry_def]
-      fun_prop
-    refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
-    · refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t (ht : 0 < t) ↦ ?_)
-      simp only [Function.uncurry_apply_pair, hG]
-      refine Integrable.const_mul ?_ _
-      refine (integrableOn_rpow_mul_exp_neg_mul_rpow hq1 one_pos (pow_pos ht 2)).congr_fun
-        (fun u _ ↦ ?_) measurableSet_Ioi
-      simp only [Real.rpow_one, neg_mul]
-    · refine (hint.norm.const_mul (Real.Gamma (q + 1))).congr
-        ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t (ht : 0 < t) ↦ ?_))
-      have h1 : ∫ u in Ioi (0 : ℝ), ‖Function.uncurry G (t, u)‖ =
-          ∫ u in Ioi (0 : ℝ), ‖realBesselJ n t * t ^ (n + 1)‖ *
-            (u ^ q * Real.exp (-(t ^ 2 * u))) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
-        have hp : 0 ≤ u ^ q * Real.exp (-(t ^ 2 * u)) := by positivity
-        simp only [Function.uncurry_apply_pair, hG, norm_mul (realBesselJ n t * t ^ (n + 1)),
-          Real.norm_of_nonneg hp]
-      change Real.Gamma (q + 1) * ‖realBesselJ n t * t ^ (-1 - s)‖ =
-        ∫ u in Ioi (0 : ℝ), ‖Function.uncurry G (t, u)‖
-      rw [h1, integral_const_mul, hinner ht, ← hprod ht]
-      simp only [norm_mul, Real.norm_of_nonneg (pow_nonneg ht.le _),
-        Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
-      ring
-  have hswap := integral_integral_swap hGint
-  have hL : ∫ t in Ioi (0 : ℝ), ∫ u in Ioi (0 : ℝ), G t u =
-      Real.Gamma (q + 1) * ∫ t in Ioi (0 : ℝ), realBesselJ n t * t ^ (-1 - s) := by
-    rw [← integral_const_mul]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ hG1 ht
-  have hR : ∫ u in Ioi (0 : ℝ), ∫ t in Ioi (0 : ℝ), G t u =
-      (2 ^ (n + 1))⁻¹ * ∫ u in Ioi (0 : ℝ),
-        Real.exp (-((1 / 2) ^ 2 / u)) * u ^ ((s - n) / 2 - 1) := by
-    rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
-    have h1 : ∫ t in Ioi (0 : ℝ), G t u = u ^ q *
-        ∫ t in Ioi (0 : ℝ), realBesselJ n t * t ^ (n + 1) * Real.exp (-(u * t ^ 2)) := by
-      rw [← integral_const_mul]
-      refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-      simp only [hG, mul_comm (t ^ 2) u]
-      ring
-    have h2 : u ^ q = u ^ ((s - n) / 2 - 1) * u ^ (n + 1) := by
-      rw [← Real.rpow_natCast u (n + 1), ← Real.rpow_add hu]
-      congr 1
-      rw [hq]; push_cast; ring
-    change ∫ t in Ioi (0 : ℝ), G t u = _
-    rw [h1, integral_realBesselJ_mul_exp_neg_sq n hu, h2, mul_pow,
-      show (1 / 2 : ℝ) ^ 2 / u = 1 / (4 * u) by ring]
-    field_simp
-  rw [hL, hR, (integral_exp_neg_sq_div_mul_rpow (c := 1 / 2) (α := (s - n) / 2 - 1) one_half_pos
-    (by linarith)).2] at hswap
+  refine ⟨integrableOn_realBesselJ_mul_rpow hs hsn, ?_⟩
+  have hΓ : 0 < Real.Gamma (((n : ℝ) + s) / 2 + 1) :=
+    Real.Gamma_pos_of_pos (by linarith [n.cast_nonneg (α := ℝ)])
+  have hswap := integral_integral_swap (integrable_weberKernel hs hsn)
+  rw [setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ integral_weberKernel_snd hs ht,
+    setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ integral_weberKernel_fst n s hu,
+    integral_const_mul, integral_const_mul,
+    (integral_exp_neg_sq_div_mul_rpow (c := 1 / 2) (α := (s - n) / 2 - 1) one_half_pos
+      (by linarith)).2] at hswap
   have h2 : (1 / 2 : ℝ) ^ (2 * ((s - n) / 2 - 1) + 2) = 2 ^ (-1 - s) * 2 ^ (n + 1) := by
     rw [show 2 * ((s - n) / 2 - 1) + 2 = s - n by ring, one_div, Real.inv_rpow zero_le_two,
       ← Real.rpow_neg zero_le_two, ← Real.rpow_natCast 2 (n + 1), ← Real.rpow_add two_pos]
@@ -518,17 +538,10 @@ theorem integral_realBesselJ_sq {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
   rw [setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ realBesselJ_sq_div_eq d s ht,
     integral_const_mul, ← integral_integral_swap hint, hval, hcos,
     (integral_realBesselJ_mul_rpow hs hsd).2]
-  have hdup : Real.Gamma (((d : ℝ) + 1) / 2) * Real.Gamma ((d : ℝ) / 2 + 1) =
-      Real.Gamma (d + 1) * (2 ^ d)⁻¹ * √π := by
-    have h := Real.Gamma_mul_Gamma_add_half (((d : ℝ) + 1) / 2)
-    rwa [show ((d : ℝ) + 1) / 2 + 1 / 2 = (d : ℝ) / 2 + 1 by ring,
-      show 2 * (((d : ℝ) + 1) / 2) = (d : ℝ) + 1 by ring,
-      show 1 - ((d : ℝ) + 1) = -(d : ℝ) by ring, Real.rpow_neg zero_le_two,
-      Real.rpow_natCast] at h
   have hΓ1 : Real.Gamma (((d : ℝ) + 1) / 2) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
   have hΓ : Real.Gamma (d + 1) =
       Real.Gamma (((d : ℝ) + 1) / 2) * Real.Gamma ((d : ℝ) / 2 + 1) * 2 ^ d / √π := by
-    rw [hdup]
+    rw [Gamma_half_mul_Gamma_half_add_one, Real.Gamma_nat_eq_factorial]
     field_simp
   have hπ : √π ^ 2 = π := Real.sq_sqrt Real.pi_pos.le
   have h2 : (2 : ℝ) ^ (-1 - s) = (2 ^ s)⁻¹ / 2 := by
@@ -539,6 +552,17 @@ theorem integral_realBesselJ_sq {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
   field_simp
   rw [hπ]
 
+/-- The real hypergeometric function `₂F₁` is the restriction of the complex one. -/
+private lemma ofReal_ordinaryHypergeometric (a b c x : ℝ) :
+    ((ordinaryHypergeometric a b c x : ℝ) : ℂ) =
+      ordinaryHypergeometric (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
+  have h (y : ℝ) (n : ℕ) : (((ascPochhammer ℝ n).eval y : ℝ) : ℂ) =
+      (ascPochhammer ℂ n).eval (y : ℂ) := by
+    rw [ascPochhammer_eval₂ Complex.ofRealHom]
+    exact (Polynomial.eval₂_at_apply Complex.ofRealHom y).symm
+  simp only [ordinaryHypergeometric_eq_tsum, Complex.ofReal_tsum]
+  exact tsum_congr fun n ↦ by simp [h]
+
 /-- **Proposition 3**, second part: the value of the integral with `₂F₁((d-s)/2, (d+1)/2; d+1; 1)`.
 -/
 theorem integral_realBesselJ_sq_eq_hypergeometric {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
@@ -546,15 +570,6 @@ theorem integral_realBesselJ_sq_eq_hypergeometric {d : ℕ} {s : ℝ} (hs : 0 < 
       Real.Gamma ((d - s) / 2) /
           (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1)) *
         ordinaryHypergeometric (((d : ℝ) - s) / 2) (((d : ℝ) + 1) / 2) ((d : ℝ) + 1) (1 : ℝ) := by
-  have hcast (a b c : ℝ) : ((ordinaryHypergeometric a b c (1 : ℝ) : ℝ) : ℂ) =
-      ordinaryHypergeometric (a : ℂ) (b : ℂ) (c : ℂ) (1 : ℂ) := by
-    simp only [ordinaryHypergeometric_eq_tsum, Complex.ofReal_tsum]
-    refine tsum_congr fun n ↦ ?_
-    have h (x : ℝ) : (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) =
-        (ascPochhammer ℂ n).eval (x : ℂ) := by
-      rw [← ascPochhammer_map Complex.ofRealHom, Polynomial.eval_map]
-      exact (Polynomial.eval₂_at_apply Complex.ofRealHom x).symm
-    simp [h]
   have hgauss : ordinaryHypergeometric (((d : ℝ) - s) / 2) (((d : ℝ) + 1) / 2) ((d : ℝ) + 1)
       (1 : ℝ) = Real.Gamma (d + 1) * Real.Gamma ((s + 1) / 2) /
         (Real.Gamma ((d + s) / 2 + 1) * Real.Gamma (((d : ℝ) + 1) / 2)) := by
@@ -562,7 +577,8 @@ theorem integral_realBesselJ_sq_eq_hypergeometric {d : ℕ} {s : ℝ} (hs : 0 < 
     have hc : ∀ k : ℕ, (((d : ℝ) + 1 : ℝ) : ℂ) ≠ -k := fun k h ↦ by
       have h' : (d : ℝ) + 1 = -k := by exact_mod_cast h
       linarith [d.cast_nonneg (α := ℝ), k.cast_nonneg (α := ℝ)]
-    rw [hcast, Complex.ordinaryHypergeometric_one hc (by
+    rw [ofReal_ordinaryHypergeometric, Complex.ofReal_one,
+      Complex.ordinaryHypergeometric_one hc (by
       simp only [← Complex.ofReal_sub, Complex.ofReal_re]; linarith)]
     simp only [← Complex.ofReal_sub, Complex.Gamma_ofReal]
     rw [show (d : ℝ) + 1 - (d - s) / 2 - (d + 1) / 2 = (s + 1) / 2 by ring,

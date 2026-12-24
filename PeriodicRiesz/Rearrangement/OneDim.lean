@@ -10,18 +10,23 @@ public import PeriodicRiesz.Defs
 /-!
 # Riesz's rearrangement inequality on the line, for an interval
 
-For sets `A`, `B` of finite measure of `ℝ` and the kernel `𝟙_{|x - y| < c}`, the double integral
-does not decrease when `A` and `B` are replaced by the centred intervals with the same measure.
+For measurable sets `A`, `B` of `ℝ` and the kernel `𝟙_{|x - y| < c}`, the double integral does not
+decrease when `A` and `B` are replaced by the centred intervals with the same measure
+(`riesz_interval`). This is the one-dimensional step in the proof of Theorem 2 of J. Marzo and
+J. Ortega-Cerdà, *Expected Riesz energy of some determinantal processes on flat tori*,
+Constr. Approx. 47 (2018), 75–88, which quotes that theorem from the literature.
+
+The file also has two facts on `x ↦ μ (S ∩ ball x r)` in any dimension, its measurability
+(`measurable_measure_inter_ball`) and its integral (`lintegral_measure_inter_ball`).
 
 ## Implementation notes
 
-With `ψ y = |A ∩ (y - c, y + c)|`, `m t = |{ψ > t}|` and `m' t` the same for the centred interval,
-the left side is at most `∫ min |B| (m t) dt` and the right side is `∫ min |B| (m' t) dt`.
-
-SIMPLIFICATION: the last step (`setLIntegral_min_le`) stays in `ℝ≥0∞` and splits
-`m = min β m + (m - β)`, with `t₀ = sup ({0} ∪ {t | m' t < m t})`; no signed differences.
-The integrals `∫ m = ∫ m' = 2 c |A|` come from Tonelli, and `ψ` is not shown to vanish at infinity:
-`|{ψ > t}| < ∞` already gives points with `ψ ≤ t` on both sides.
+For sets of finite measure, with `ψ y = |A ∩ (y - c, y + c)|`, `m t = |{ψ > t}|` and `m' t` the
+same for the centred interval, the left side is at most `∫ min |B| (m t) dt` and the right side is
+`∫ min |B| (m' t) dt`. The comparison of these two integrals (`setLIntegral_min_le`) is done in
+`ℝ≥0∞`: with `t₀ = sup ({0} ∪ {t | m' t < m t})` it splits `m = min β m + (m - β)`, without signed
+differences. The integrals `∫ m = ∫ m' = 2 c |A|` come from Tonelli, and `ψ` is not shown to vanish
+at infinity: `|{ψ > t}| < ∞` already gives points with `ψ ≤ t` on both sides.
 -/
 
 public section
@@ -31,19 +36,31 @@ open scoped ENNReal Real
 
 namespace PeriodicRiesz
 
-/-- Tonelli: the measure of `S ∩ ball x c`, integrated over `x`, is `2 c |S|`. -/
-private theorem lintegral_volume_inter_ball {S : Set ℝ} (hS : MeasurableSet S) (c : ℝ) :
-    ∫⁻ x, volume (S ∩ ball x c) = volume S * ENNReal.ofReal (2 * c) := by
-  have hm : MeasurableSet {p : ℝ × ℝ | p.2 ∈ S ∧ dist p.2 p.1 < c} :=
+/-- The function `x ↦ μ (S ∩ ball x r)` is measurable. -/
+theorem measurable_measure_inter_ball {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [SecondCountableTopology X] (μ : Measure X) [SFinite μ] {S : Set X}
+    (hS : MeasurableSet S) (r : ℝ) : Measurable fun x ↦ μ (S ∩ ball x r) := by
+  have hm : MeasurableSet {p : X × X | p.2 ∈ S ∧ dist p.2 p.1 < r} :=
     (measurable_snd hS).inter
       (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
-  have h := Measure.prod_apply (μ := volume) (ν := volume) hm
+  exact measurable_measure_prodMk_left (ν := μ) hm
+
+/-- The measure of `S ∩ ball x r`, integrated over `x`, is `μ S * μ (ball 0 r)`, for a
+Haar measure `μ`. -/
+theorem lintegral_measure_inter_ball {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    [BorelSpace E] [SecondCountableTopology E] (μ : Measure E) [SFinite μ] [μ.IsAddHaarMeasure]
+    {S : Set E} (hS : MeasurableSet S) (r : ℝ) :
+    ∫⁻ x, μ (S ∩ ball x r) ∂μ = μ S * μ (ball 0 r) := by
+  have hm : MeasurableSet {p : E × E | p.2 ∈ S ∧ dist p.2 p.1 < r} :=
+    (measurable_snd hS).inter
+      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
+  have h := Measure.prod_apply (μ := μ) (ν := μ) hm
   rw [Measure.prod_apply_symm hm] at h
-  have h1 : ∀ y, volume ((fun x ↦ (x, y)) ⁻¹' {p : ℝ × ℝ | p.2 ∈ S ∧ dist p.2 p.1 < c}) =
-      S.indicator (fun _ ↦ ENNReal.ofReal (2 * c)) y := by
+  have h1 : ∀ y, μ ((fun x ↦ (x, y)) ⁻¹' {p : E × E | p.2 ∈ S ∧ dist p.2 p.1 < r}) =
+      S.indicator (fun _ ↦ μ (ball 0 r)) y := by
     intro y
     by_cases hy : y ∈ S
-    · rw [indicator_of_mem hy, ← Real.volume_ball y c]
+    · rw [indicator_of_mem hy, ← Measure.addHaar_ball_center μ y r]
       congr 1
       ext x
       simp [hy, dist_comm]
@@ -51,14 +68,6 @@ private theorem lintegral_volume_inter_ball {S : Set ℝ} (hS : MeasurableSet S)
   simp only [h1] at h
   rw [lintegral_indicator_const hS, mul_comm] at h
   exact h.symm
-
-/-- The function `y ↦ |A ∩ (y - c, y + c)|` is measurable. -/
-private theorem measurable_volume_inter_ball {A : Set ℝ} (hA : MeasurableSet A) (c : ℝ) :
-    Measurable fun y : ℝ ↦ volume (A ∩ ball y c) := by
-  have hm : MeasurableSet {p : ℝ × ℝ | p.2 ∈ A ∧ dist p.2 p.1 < c} :=
-    (measurable_snd hA).inter
-      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
-  exact measurable_measure_prodMk_left (ν := volume) hm
 
 /-- Tonelli: the interaction of `A` and `B` is symmetric. -/
 private theorem setLIntegral_volume_inter_ball_comm {A B : Set ℝ} (hA : MeasurableSet A)
@@ -289,6 +298,111 @@ private theorem setOf_lt_volumeReal_ball_inter {a c t : ℝ} (ht : 0 < t) :
   · simp [hT]
   · simp [hT]
 
+/-- The layer cake formula for the integral of a nonnegative function over a set. -/
+private theorem setLIntegral_ofReal_eq_lintegral_superlevel {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} (S : Set α) {f : α → ℝ} (hf0 : ∀ y, 0 ≤ f y) (hf : Measurable f) :
+    ∫⁻ y in S, ENNReal.ofReal (f y) ∂μ = ∫⁻ t in Ioi 0, μ ({y | t < f y} ∩ S) := by
+  rw [lintegral_eq_lintegral_meas_lt _ (.of_forall hf0) hf.aemeasurable]
+  exact lintegral_congr fun t ↦ Measure.restrict_apply (measurableSet_lt measurable_const hf)
+
+/-- The measures of the superlevel sets of `y ↦ |A ∩ (y - c, y + c)|` have integral `2 c |A|`. -/
+private theorem lintegral_volume_superlevel_overlap {A : Set ℝ} (hA : MeasurableSet A) (c : ℝ) :
+    ∫⁻ t in Ioi 0, volume {y | t < volume.real (A ∩ ball y c)} =
+      volume A * ENNReal.ofReal (2 * c) := by
+  have h := setLIntegral_ofReal_eq_lintegral_superlevel (μ := volume) univ
+    (f := fun y ↦ volume.real (A ∩ ball y c)) (fun _ ↦ measureReal_nonneg)
+    (lipschitzWith_volumeReal_inter_ball A c).continuous.measurable
+  have hψ : ∀ y, ENNReal.ofReal (volume.real (A ∩ ball y c)) = volume (A ∩ ball y c) := fun y ↦
+    ofReal_measureReal (measure_ne_top_of_subset inter_subset_right measure_ball_lt_top.ne)
+  simp only [Measure.restrict_univ, inter_univ, hψ] at h
+  rw [← h, lintegral_measure_inter_ball volume hA, Real.volume_ball]
+
+/-- A nonincreasing function with a finite integral on `(0, ∞)` is finite there. -/
+private theorem ne_top_of_antitone_of_lintegral_ne_top {m : ℝ → ℝ≥0∞} (hm : Antitone m)
+    (hint : ∫⁻ t in Ioi 0, m t ≠ ∞) {t : ℝ} (ht : 0 < t) : m t ≠ ∞ := by
+  intro h
+  have h1 : ∫⁻ _ in Ioc 0 t, (∞ : ℝ≥0∞) ≤ ∫⁻ s in Ioi 0, m s := by
+    refine (setLIntegral_mono' measurableSet_Ioc fun s hs ↦ ?_).trans
+      (lintegral_mono_set Ioc_subset_Ioi_self)
+    exact h ▸ hm hs.2
+  rw [setLIntegral_const, Real.volume_Ioc, sub_zero,
+    ENNReal.top_mul (ENNReal.ofReal_pos.2 ht).ne', top_le_iff] at h1
+  exact hint h1
+
+/-- The measure of the superlevel set at `t > 0` of the overlap of the centred interval of length
+`a` with `(y - c, y + c)`. -/
+private theorem volume_superlevel_ball_overlap {a c t : ℝ} (ht : 0 < t) :
+    volume {y : ℝ | t < volume.real (ball (0 : ℝ) (a / 2) ∩ ball y c)} =
+      if t < min a (2 * c) then ENNReal.ofReal (a + 2 * c - 2 * t) else 0 := by
+  rw [setOf_lt_volumeReal_ball_inter ht]
+  split_ifs
+  · rw [Real.volume_ball]
+    ring_nf
+  · exact measure_empty
+
+/-- Below the level where the superlevel sets of the overlap with `A` are larger than those of the
+overlap with the centred interval of the same measure, they stay at least as large: the set where
+this happens is an initial interval. -/
+private theorem volume_superlevel_overlap_crossing {A : Set ℝ} (hA : MeasurableSet A)
+    (hAt : volume A ≠ ∞) {c : ℝ} (hc : 0 < c) {t t' : ℝ} (ht : 0 < t) (htt : t < t')
+    (h : volume {y : ℝ | t' < volume.real (ball (0 : ℝ) (volume.real A / 2) ∩ ball y c)} <
+      volume {y | t' < volume.real (A ∩ ball y c)}) :
+    volume {y : ℝ | t < volume.real (ball (0 : ℝ) (volume.real A / 2) ∩ ball y c)} ≤
+      volume {y | t < volume.real (A ∩ ball y c)} := by
+  set a := volume.real A with ha
+  have hψT : ∀ y, volume.real (A ∩ ball y c) ≤ min a (2 * c) := by
+    intro y
+    refine le_min (measureReal_mono inter_subset_left hAt) ?_
+    refine (measureReal_mono inter_subset_right measure_ball_lt_top.ne).trans_eq ?_
+    rw [Real.volume_real_ball hc.le]
+  obtain ⟨p, hp⟩ : ∃ p, t' < volume.real (A ∩ ball p c) :=
+    nonempty_of_measure_ne_zero (pos_of_gt h).ne'
+  have ht'T : t' < min a (2 * c) := hp.trans_le (hψT p)
+  have hfin : volume {y | t < volume.real (A ∩ ball y c)} ≠ ∞ :=
+    ne_top_of_antitone_of_lintegral_ne_top
+      (m := fun t ↦ volume {y | t < volume.real (A ∩ ball y c)})
+      (fun _ _ hst ↦ measure_mono fun _ hy ↦ hst.trans_lt hy)
+      (lintegral_volume_superlevel_overlap hA c ▸
+        ENNReal.mul_ne_top hAt ENNReal.ofReal_ne_top) ht
+  have hstep := volume_superlevel_add_le (lipschitzWith_volumeReal_inter_ball A c) htt hp hfin
+  rw [volume_superlevel_ball_overlap (ht.trans htt), ite_eq_left ht'T] at h
+  rw [volume_superlevel_ball_overlap ht, ite_eq_left (htt.trans ht'T)]
+  have h2 : 0 ≤ a + 2 * c - 2 * t' := by
+    linarith [min_le_left a (2 * c), min_le_right a (2 * c)]
+  calc ENNReal.ofReal (a + 2 * c - 2 * t)
+      = ENNReal.ofReal (a + 2 * c - 2 * t') + ENNReal.ofReal (2 * (t' - t)) := by
+        rw [← ENNReal.ofReal_add h2 (by linarith)]
+        ring_nf
+    _ ≤ volume {y | t' < volume.real (A ∩ ball y c)} + ENNReal.ofReal (2 * (t' - t)) :=
+        add_le_add h.le le_rfl
+    _ ≤ _ := hstep
+
+/-- For two centred intervals the interaction is exactly the integral over the levels `t` of the
+minimum of the measures of the second interval and of the superlevel set at `t`. -/
+private theorem setLIntegral_volume_ball_inter_ball (a b c : ℝ) :
+    ∫⁻ y in ball (0 : ℝ) (b / 2), volume (ball (0 : ℝ) (a / 2) ∩ ball y c) =
+      ∫⁻ t in Ioi 0, min (volume (ball (0 : ℝ) (b / 2)))
+        (volume {y : ℝ | t < volume.real (ball (0 : ℝ) (a / 2) ∩ ball y c)}) := by
+  have hψ : ∀ y, volume (ball (0 : ℝ) (a / 2) ∩ ball y c) =
+      ENNReal.ofReal (volume.real (ball (0 : ℝ) (a / 2) ∩ ball y c)) := fun y ↦
+    (ofReal_measureReal (measure_ne_top_of_subset inter_subset_right measure_ball_lt_top.ne)).symm
+  simp only [hψ]
+  rw [setLIntegral_ofReal_eq_lintegral_superlevel _ (fun _ ↦ measureReal_nonneg)
+    (lipschitzWith_volumeReal_inter_ball _ c).continuous.measurable]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  obtain ⟨ρ, hρ⟩ : ∃ ρ, {y : ℝ | t < volume.real (ball (0 : ℝ) (a / 2) ∩ ball y c)} =
+      ball (0 : ℝ) ρ := by
+    rw [setOf_lt_volumeReal_ball_inter ht]
+    split_ifs
+    · exact ⟨_, rfl⟩
+    · exact ⟨0, ball_zero.symm⟩
+  simp only [hρ]
+  rcases le_total ρ (b / 2) with h | h
+  · have hs : ball (0 : ℝ) ρ ⊆ ball 0 (b / 2) := ball_subset_ball h
+    rw [inter_eq_left.2 hs, min_eq_right (measure_mono hs)]
+  · have hs : ball (0 : ℝ) (b / 2) ⊆ ball 0 ρ := ball_subset_ball h
+    rw [inter_eq_right.2 hs, min_eq_left (measure_mono hs)]
+
 /-- `riesz_interval` for sets of finite measure and `c > 0`. -/
 private theorem riesz_interval_of_ne_top {A B : Set ℝ} (hA : MeasurableSet A)
     {c : ℝ} (hc : 0 < c) (hAt : volume A ≠ ∞) (hBt : volume B ≠ ∞) :
@@ -299,124 +413,41 @@ private theorem riesz_interval_of_ne_top {A B : Set ℝ} (hA : MeasurableSet A)
   have heball : ∀ S : Set ℝ, volume S ≠ ∞ →
       eball (0 : ℝ) (volume S / 2) = ball 0 (volume.real S / 2) := by
     intro S hS
-    rw [← Metric.eball_ofReal, ENNReal.ofReal_div_of_pos two_pos, measureReal_def,
-      ENNReal.ofReal_toReal hS, ENNReal.ofReal_ofNat]
+    rw [← Metric.eball_ofReal, ENNReal.ofReal_div_of_pos two_pos, ofReal_measureReal hS,
+      ENNReal.ofReal_ofNat]
   rw [heball A hAt, heball B hBt, ← ha, ← hb]
-  set A' := ball (0 : ℝ) (a / 2) with hA'
-  set B' := ball (0 : ℝ) (b / 2)
-  have hA'v : volume A' = volume A := by
-    rw [hA', Real.volume_ball, mul_div_cancel₀ a two_ne_zero, ha, measureReal_def,
-      ENNReal.ofReal_toReal hAt]
-  have hfin : ∀ (S : Set ℝ) (y : ℝ), volume (S ∩ ball y c) ≠ ∞ := fun S y ↦
-    measure_ne_top_of_subset inter_subset_right measure_ball_lt_top.ne
+  have hvol : ∀ S : Set ℝ, volume S ≠ ∞ → volume (ball (0 : ℝ) (volume.real S / 2)) = volume S := by
+    intro S hS
+    rw [Real.volume_ball, mul_div_cancel₀ _ two_ne_zero, ofReal_measureReal hS]
   set ψ := fun y ↦ volume.real (A ∩ ball y c)
-  set ψ' := fun y ↦ volume.real (A' ∩ ball y c)
-  have hψL : LipschitzWith 1 ψ := lipschitzWith_volumeReal_inter_ball A c
-  have hψL' : LipschitzWith 1 ψ' := lipschitzWith_volumeReal_inter_ball A' c
+  set ψ' := fun y ↦ volume.real (ball (0 : ℝ) (a / 2) ∩ ball y c)
+  have hψm : Measurable ψ := (lipschitzWith_volumeReal_inter_ball A c).continuous.measurable
   have hψv : ∀ y, volume (A ∩ ball y c) = ENNReal.ofReal (ψ y) := fun y ↦
-    (ENNReal.ofReal_toReal (hfin A y)).symm
-  have hψv' : ∀ y, volume (A' ∩ ball y c) = ENNReal.ofReal (ψ' y) := fun y ↦
-    (ENNReal.ofReal_toReal (hfin A' y)).symm
-  set m := fun t : ℝ ↦ volume {y | t < ψ y} with hm
-  set m' := fun t : ℝ ↦ volume {y | t < ψ' y} with hm'
+    (ofReal_measureReal (measure_ne_top_of_subset inter_subset_right measure_ball_lt_top.ne)).symm
   have hanti : ∀ f : ℝ → ℝ, Antitone fun t : ℝ ↦ volume {y | t < f y} := fun f s t hst ↦
     measure_mono fun y (hy : t < f y) ↦ hst.trans_lt hy
-  -- layer cake on a set
-  have cake : ∀ (S : Set ℝ) (f : ℝ → ℝ), (∀ y, 0 ≤ f y) → Measurable f →
-      ∫⁻ y in S, ENNReal.ofReal (f y) = ∫⁻ t in Ioi 0, volume ({y | t < f y} ∩ S) := by
-    intro S f hf0 hfm
-    rw [lintegral_eq_lintegral_meas_lt _ (.of_forall hf0) hfm.aemeasurable]
-    exact lintegral_congr fun t ↦
-      Measure.restrict_apply (measurableSet_lt measurable_const hfm)
-  have hψ0 : ∀ y, 0 ≤ ψ y := fun y ↦ measureReal_nonneg
-  have hψ0' : ∀ y, 0 ≤ ψ' y := fun y ↦ measureReal_nonneg
-  -- the integrals of `m` and `m'`
-  have htot : ∫⁻ t in Ioi 0, m t = volume A * ENNReal.ofReal (2 * c) := by
-    rw [← lintegral_volume_inter_ball hA c]
-    have h := cake univ ψ hψ0 hψL.continuous.measurable
-    simp only [Measure.restrict_univ, inter_univ] at h
-    simp only [hψv, h, hm]
-  have htot' : ∫⁻ t in Ioi 0, m' t = volume A * ENNReal.ofReal (2 * c) := by
-    rw [← hA'v, ← lintegral_volume_inter_ball measurableSet_ball c]
-    have h := cake univ ψ' hψ0' hψL'.continuous.measurable
-    simp only [Measure.restrict_univ, inter_univ] at h
-    simp only [← hA', hψv', h, hm']
-  have htotfin : ∫⁻ t in Ioi 0, m t ≠ ∞ :=
-    htot ▸ ENNReal.mul_ne_top hAt ENNReal.ofReal_ne_top
-  have hmfin : ∀ t, 0 < t → m t ≠ ∞ := by
-    intro t ht h
-    have h1 : ∫⁻ _ in Ioc 0 t, (∞ : ℝ≥0∞) ≤ ∫⁻ s in Ioi 0, m s := by
-      refine (setLIntegral_mono' measurableSet_Ioc fun s hs ↦ ?_).trans
-        (lintegral_mono_set Ioc_subset_Ioi_self)
-      exact h ▸ hanti ψ hs.2
-    rw [setLIntegral_const, Real.volume_Ioc, sub_zero,
-      ENNReal.top_mul (ENNReal.ofReal_pos.2 ht).ne', top_le_iff] at h1
-    exact htotfin h1
-  -- the level sets of `ψ'`
-  set T := min a (2 * c) with hT
-  have hm'eq : ∀ t, 0 < t → m' t = if t < T then ENNReal.ofReal (a + 2 * c - 2 * t) else 0 := by
-    intro t ht
-    simp only [hm', ψ', hA', setOf_lt_volumeReal_ball_inter ht, ← hT]
-    split_ifs
-    · rw [Real.volume_ball]
-      ring_nf
-    · exact measure_empty
-  have hψT : ∀ y, ψ y ≤ T := by
-    intro y
-    refine le_min (ENNReal.toReal_mono hAt (measure_mono inter_subset_left)) ?_
-    refine (ENNReal.toReal_mono measure_ball_lt_top.ne
-      (measure_mono (inter_subset_right (s := A) (t := ball y c)))).trans (le_of_eq ?_)
-    rw [Real.volume_ball, ENNReal.toReal_ofReal (by positivity)]
-  have hpoint : ∀ t, 0 < m t → ∃ p, t < ψ p := fun t ht ↦
-    nonempty_of_measure_ne_zero ht.ne'
-  have hbdd : BddAbove {t | 0 < t ∧ m' t < m t} := by
-    refine ⟨T, fun t ht ↦ ?_⟩
-    obtain ⟨p, hp⟩ := hpoint t (pos_of_gt ht.2)
-    exact hp.le.trans (hψT p)
-  have hcross : ∀ t t', 0 < t → t < t' → m' t' < m t' → m' t ≤ m t := by
-    intro t t' ht htt h
-    obtain ⟨p, hp⟩ := hpoint t' (pos_of_gt h)
-    have ht'T : t' < T := hp.trans_le (hψT p)
-    have hstep := volume_superlevel_add_le hψL htt hp (hmfin t ht)
-    rw [hm'eq t' (ht.trans htt), ite_eq_left ht'T] at h
-    rw [hm'eq t ht, ite_eq_left (htt.trans ht'T)]
-    have h2 : 0 ≤ a + 2 * c - 2 * t' := by
-      have h3 : T ≤ a := min_le_left _ _
-      have h4 : T ≤ 2 * c := min_le_right _ _
-      linarith
-    calc ENNReal.ofReal (a + 2 * c - 2 * t)
-        = ENNReal.ofReal (a + 2 * c - 2 * t') + ENNReal.ofReal (2 * (t' - t)) := by
-          rw [← ENNReal.ofReal_add h2 (by linarith)]
-          ring_nf
-      _ ≤ m t' + ENNReal.ofReal (2 * (t' - t)) := add_le_add h.le le_rfl
-      _ ≤ m t := hstep
-  have hmain := setLIntegral_min_le (hanti ψ) (hanti ψ') (htot.trans htot'.symm) htotfin hbdd
-    hcross (volume B)
-  have hL : ∫⁻ y in B, volume (A ∩ ball y c) ≤ ∫⁻ t in Ioi 0, min (volume B) (m t) := by
+  -- the integrals of the measures of the superlevel sets
+  have htot : ∫⁻ t in Ioi 0, volume {y | t < ψ y} = volume A * ENNReal.ofReal (2 * c) :=
+    lintegral_volume_superlevel_overlap hA c
+  have htot' : ∫⁻ t in Ioi 0, volume {y | t < ψ' y} = volume A * ENNReal.ofReal (2 * c) := by
+    rw [← hvol A hAt]
+    exact lintegral_volume_superlevel_overlap measurableSet_ball c
+  have hbdd : BddAbove {t | 0 < t ∧ volume {y | t < ψ' y} < volume {y | t < ψ y}} := by
+    refine ⟨a, fun t ht ↦ ?_⟩
+    obtain ⟨p, hp⟩ : ∃ p, t < ψ p := nonempty_of_measure_ne_zero (pos_of_gt ht.2).ne'
+    exact hp.le.trans (measureReal_mono inter_subset_left hAt)
+  have hmain := setLIntegral_min_le (hanti ψ) (hanti ψ') (htot.trans htot'.symm)
+    (htot ▸ ENNReal.mul_ne_top hAt ENNReal.ofReal_ne_top) hbdd
+    (fun t t' ht htt h ↦ volume_superlevel_overlap_crossing hA hAt hc ht htt h) (volume B)
+  have hL : ∫⁻ y in B, volume (A ∩ ball y c) ≤
+      ∫⁻ t in Ioi 0, min (volume B) (volume {y | t < ψ y}) := by
     simp only [hψv]
-    rw [cake B ψ hψ0 hψL.continuous.measurable]
+    rw [setLIntegral_ofReal_eq_lintegral_superlevel B (fun _ ↦ measureReal_nonneg) hψm]
     exact lintegral_mono fun t ↦
       le_min (measure_mono inter_subset_right) (measure_mono inter_subset_left)
-  have hR : ∫⁻ y in B', volume (A' ∩ ball y c) = ∫⁻ t in Ioi 0, min (volume B) (m' t) := by
-    simp only [hψv']
-    rw [cake B' ψ' hψ0' hψL'.continuous.measurable]
-    refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-    have hB'v : volume B' = volume B := by
-      rw [Real.volume_ball, mul_div_cancel₀ b two_ne_zero, hb, measureReal_def,
-        ENNReal.ofReal_toReal hBt]
-    have hball : ∃ ρ, {y | t < ψ' y} = ball (0 : ℝ) ρ := by
-      simp only [ψ', hA', setOf_lt_volumeReal_ball_inter ht]
-      split_ifs
-      · exact ⟨_, rfl⟩
-      · exact ⟨0, ball_zero.symm⟩
-    obtain ⟨ρ, hρ⟩ := hball
-    simp only [hm', hρ, ← hB'v]
-    rcases le_total ρ (b / 2) with h | h
-    · have hs : ball (0 : ℝ) ρ ⊆ B' := ball_subset_ball h
-      rw [inter_eq_left.2 hs, min_eq_right (measure_mono hs)]
-    · have hs : B' ⊆ ball (0 : ℝ) ρ := ball_subset_ball h
-      rw [inter_eq_right.2 hs, min_eq_left (measure_mono hs)]
-  exact hL.trans (hmain.trans hR.ge)
+  refine hL.trans (hmain.trans_eq ?_)
+  rw [← hvol B hBt]
+  exact (setLIntegral_volume_ball_inter_ball a b c).symm
 
 /-- **Riesz's inequality in dimension one**, for the indicator of an interval. -/
 theorem riesz_interval {A B : Set ℝ} (hA : MeasurableSet A) (hB : MeasurableSet B) (c : ℝ) :
@@ -430,8 +461,8 @@ theorem riesz_interval {A B : Set ℝ} (hA : MeasurableSet A) (hB : MeasurableSe
     rw [ENNReal.top_div_of_ne_top ENNReal.ofNat_ne_top, Metric.eball_top]
   by_cases hAt : volume A = ∞
   · rw [hAt, htop, Measure.restrict_univ,
-      lintegral_volume_inter_ball Metric.isOpen_eball.measurableSet, hv,
-      ← lintegral_volume_inter_ball hB c]
+      lintegral_measure_inter_ball volume Metric.isOpen_eball.measurableSet, hv,
+      ← lintegral_measure_inter_ball volume hB c]
     exact setLIntegral_le_lintegral _ _
   by_cases hBt : volume B = ∞
   · have h : ∀ x : ℝ, volume (ball x c) = ENNReal.ofReal (2 * c) := fun x ↦ Real.volume_ball x c
