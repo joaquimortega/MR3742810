@@ -285,7 +285,7 @@ private theorem secondOrderTerm_le_constA_aux (b : Basis (Fin d) ℝ (Euc d)) (h
   exact le_of_mul_le_mul_right h (Real.rpow_pos_of_pos hcov _)
 
 /-- The energy of the `m^d` points of `m⁻¹ Λ` modulo `Λ`. -/
-private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) (hd : 0 < d) {m : ℕ}
+private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m : ℕ}
     (hm : 0 < m) (hsd : s < d) :
     ∃ ω : Fin (m ^ d) → Euc d, (∀ i j, i ≠ j → ω i - ω j ∉ latticeOf b) ∧
       energy (latticeOf b) s ω = ((m ^ d : ℕ) : ℝ) *
@@ -394,7 +394,7 @@ private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) (h
   have hRcard : (R.card : ℝ) = ((m ^ d : ℕ) : ℝ) - 1 := by
     rw [hRdef, Finset.card_image_of_injective _ hpinj, Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_univ, hcard, Nat.cast_sub (Nat.one_le_pow _ _ hm), Nat.cast_one]
-  have hsum := sum_periodicRiesz_division_points (latticeOf b) hd hm hR hR' (s := (s : ℂ))
+  have hsum := sum_periodicRiesz_division_points (latticeOf b) hm hR hR' (s := (s : ℂ))
     (by exact_mod_cast hsd.ne)
   have hZ : epsteinZeta (latticeOf b) s = ((epsteinZeta (latticeOf b) s).re : ℂ) :=
     Complex.ext rfl (by simp [epsteinZeta_im])
@@ -612,7 +612,7 @@ theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 <
       minEnergy (latticeOf b) s (n m) ≤ c * (n m : ℝ) ^ 2 + Z * (n m : ℝ) ^ q -
         (n m : ℝ) * (Z + c) := by
     intro m hm
-    obtain ⟨ω, hω, hE⟩ := exists_energy_division_points b hd hm hsd
+    obtain ⟨ω, hω, hE⟩ := exists_energy_division_points b hm hsd
     have h := ciInf_le (bddBelow_energy (latticeOf b) hs (m ^ d)) ⟨ω, hω⟩
     refine h.trans_eq ?_
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm

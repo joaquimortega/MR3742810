@@ -808,6 +808,7 @@ theorem not_summable_norm_rpow (hd : 0 < d) {s : ℝ} (hs : s ≤ d) (x : Euc d)
     ← div_eq_mul_inv, pow_sub₀ _ ht0.ne' hd, pow_one]
   field_simp
 
+omit [IsZLattice ℝ Λ] in
 /-- The first sum in (1) converges absolutely, for all `s` and `x`. -/
 theorem summable_norm_nearTerm (s : ℂ) (x : Euc d) :
     Summable fun v : Λ ↦ ‖nearTerm s ‖x + v‖‖ := by
@@ -855,6 +856,7 @@ theorem periodicRiesz_eq_epsteinHurwitz_add {s : ℂ} (hs : (d : ℝ) < s.re) {x
 
 variable {Λ}
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
 /-- `F_{s,Λ}` is `Λ`-periodic. -/
 theorem periodicRiesz_add_mem (s : ℂ) (x : Euc d) {v : Euc d} (hv : v ∈ Λ) :
     periodicRiesz Λ s (x + v) = periodicRiesz Λ s x := by
@@ -872,6 +874,7 @@ theorem periodicRiesz_add_mem (s : ℂ) (x : Euc d) {v : Euc d} (hv : v ∈ Λ) 
     rw [mul_add, Complex.exp_add, mul_comm (2 * (π : ℂ) * Complex.I) (n : ℂ),
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
 /-- `F_{s,Λ}` is even. -/
 theorem periodicRiesz_neg (s : ℂ) (x : Euc d) : periodicRiesz Λ s (-x) = periodicRiesz Λ s x := by
   unfold periodicRiesz
@@ -886,6 +889,7 @@ theorem periodicRiesz_neg (s : ℂ) (x : Euc d) : periodicRiesz Λ s (-x) = peri
     refine tsum_congr fun w ↦ ?_
     rw [coe_negNeZero, inner_neg_neg, norm_neg]
 
+omit [IsZLattice ℝ Λ] in
 /-- For real `s` the values of `F_{s,Λ}` are real. -/
 theorem periodicRiesz_im (s : ℝ) (x : Euc d) : (periodicRiesz Λ s x).im = 0 := by
   have h1 : (∑' v : Λ, nearTerm s ‖x + v‖).im = 0 := by

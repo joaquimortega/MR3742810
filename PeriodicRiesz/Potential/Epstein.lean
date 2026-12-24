@@ -129,6 +129,7 @@ theorem differentiableOn_epsteinZeta : DifferentiableOn ℂ (epsteinZeta Λ) {(d
   refine h5.congr_of_eventuallyEq (Eventually.of_forall fun z ↦ ?_)
   simp only [div_eq_mul_inv, mul_inv, mul_assoc]
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
 /-- `ζ_Λ(0) = -1`. -/
 theorem epsteinZeta_zero : epsteinZeta Λ 0 = -1 := by
   have h1 : ∀ r : ℝ, nearTerm 0 r = 0 := fun r ↦ by
@@ -217,7 +218,7 @@ theorem epsteinZeta_im (s : ℝ) : (epsteinZeta Λ s).im = 0 := by
 
 /-- The sum of `F_{s,Λ}` over the points of `m⁻¹ Λ`, different from `0` modulo `Λ`. The finite set
 `R` has exactly one representative of each class of `m⁻¹ Λ / Λ` different from `Λ`. -/
-theorem sum_periodicRiesz_division_points (hd : 0 < d) {m : ℕ} (hm : 0 < m) {R : Finset (Euc d)}
+theorem sum_periodicRiesz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (Euc d)}
     (hR : ∀ x ∈ R, (m : ℝ) • x ∈ Λ ∧ x ∉ Λ)
     (hR' : ∀ y, (m : ℝ) • y ∈ Λ → y ∉ Λ → ∃! x, x ∈ R ∧ y - x ∈ Λ) {s : ℂ} (hs : s ≠ d) :
     ∑ x ∈ R, periodicRiesz Λ s x = ((m : ℂ) ^ s - 1) * epsteinZeta Λ s +

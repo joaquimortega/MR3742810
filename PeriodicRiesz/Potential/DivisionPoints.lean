@@ -13,12 +13,6 @@ public import PeriodicRiesz.Potential.Basic
 For `Re s > d` and a set `R` of representatives of the nonzero classes of `m⁻¹ Λ / Λ`,
 `∑_{x ∈ R} ζ_Λ(s; x) = (m^s - 1) ζ_Λ(s)`. This is the computation in the half-plane of convergence
 behind `PeriodicRiesz.sum_periodicRiesz_division_points`.
-
-## Implementation notes
-
-The hypothesis `0 < d` of `PeriodicRiesz.sum_periodicRiesz_division_points` (frozen statement) is
-not needed: for `d = 0` the set `R` is empty and `ζ_Λ` vanishes away from `0` and `-2, -4, …`, and
-the proof for general `d` does not use it. The linter reports it as not referenced.
 -/
 
 public section
