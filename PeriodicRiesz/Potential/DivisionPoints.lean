@@ -21,24 +21,17 @@ open Module
 
 namespace PeriodicRiesz
 
-variable {d : ℕ} (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+variable {d : ℕ} (Λ : Submodule ℤ (Euc d))
 
-/-- `∑_{x ∈ R} ζ_Λ(s; x) = (m^s - 1) ∑_{v ∈ Λ \ {0}} |v|^{-s}` for `Re s > d`: the map
-`(x, v) ↦ m (x + v)`, together with `v ↦ m v`, is a bijection onto `Λ \ {0}`. -/
-theorem sum_epsteinHurwitz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (Euc d)}
+/-- The nonzero points of `Λ` are the `m (x + v)`, `x ∈ R`, `v ∈ Λ`, together with the `m v`,
+`v ∈ Λ \ {0}`, each of them once. -/
+private lemma exists_equiv_division_points {m : ℕ} (hm : 0 < m) {R : Finset (Euc d)}
     (hR : ∀ x ∈ R, (m : ℝ) • x ∈ Λ ∧ x ∉ Λ)
-    (hR' : ∀ y, (m : ℝ) • y ∈ Λ → y ∉ Λ → ∃! x, x ∈ R ∧ y - x ∈ Λ) {s : ℂ}
-    (hs : (d : ℝ) < s.re) :
-    ∑ x ∈ R, epsteinHurwitz Λ s x =
-      ((m : ℂ) ^ s - 1) * ∑' v : {v : Λ // v ≠ 0}, ((‖(v : Euc d)‖ : ℝ) : ℂ) ^ (-s) := by
+    (hR' : ∀ y, (m : ℝ) • y ∈ Λ → y ∉ Λ → ∃! x, x ∈ R ∧ y - x ∈ Λ) :
+    ∃ e : (R × Λ) ⊕ {v : Λ // v ≠ 0} ≃ {w : Λ // w ≠ 0},
+      (∀ p : R × Λ, ((e (.inl p)).val : Euc d) = (m : ℝ) • ((p.1 : Euc d) + p.2)) ∧
+      ∀ v : {v : Λ // v ≠ 0}, ((e (.inr v)).val : Euc d) = (m : ℝ) • (v.val : Euc d) := by
   have hm0 : (m : ℝ) ≠ 0 := by positivity
-  have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
-  set f : Euc d → ℂ := fun y ↦ ((‖y‖ : ℝ) : ℂ) ^ (-s) with hf
-  have hsum (x : Euc d) : Summable fun v : Λ ↦ f (x + v) :=
-    .of_norm (summable_norm_epsteinHurwitz Λ hs x)
-  have hscale (y : Euc d) : f ((m : ℝ) • y) = (m : ℂ) ^ (-s) * f y := by
-    simp only [hf, norm_smul, Real.norm_natCast, Complex.ofReal_mul]
-    rw [Complex.ofReal_mul_cpow (Nat.cast_nonneg m), Complex.ofReal_natCast]
   have hmemv (v : Λ) : (m : ℝ) • (v : Euc d) ∈ Λ := by
     rw [Nat.cast_smul_eq_nsmul]
     exact nsmul_mem v.property m
@@ -98,6 +91,26 @@ theorem sum_epsteinHurwitz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (E
       change (m : ℝ) • (x + (y - x)) = w
       rw [add_sub_cancel]
       exact hmy
+  exact ⟨.ofBijective g ⟨hinj, hsurj⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+variable [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+
+/-- `∑_{x ∈ R} ζ_Λ(s; x) = (m^s - 1) ∑_{v ∈ Λ \ {0}} |v|^{-s}` for `Re s > d`: the map
+`(x, v) ↦ m (x + v)`, together with `v ↦ m v`, is a bijection onto `Λ \ {0}`. -/
+theorem sum_epsteinHurwitz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (Euc d)}
+    (hR : ∀ x ∈ R, (m : ℝ) • x ∈ Λ ∧ x ∉ Λ)
+    (hR' : ∀ y, (m : ℝ) • y ∈ Λ → y ∉ Λ → ∃! x, x ∈ R ∧ y - x ∈ Λ) {s : ℂ}
+    (hs : (d : ℝ) < s.re) :
+    ∑ x ∈ R, epsteinHurwitz Λ s x =
+      ((m : ℂ) ^ s - 1) * ∑' v : {v : Λ // v ≠ 0}, ((‖(v : Euc d)‖ : ℝ) : ℂ) ^ (-s) := by
+  have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
+  set f : Euc d → ℂ := fun y ↦ ((‖y‖ : ℝ) : ℂ) ^ (-s) with hf
+  have hsum (x : Euc d) : Summable fun v : Λ ↦ f (x + v) :=
+    .of_norm (summable_norm_epsteinHurwitz Λ hs x)
+  have hscale (y : Euc d) : f ((m : ℝ) • y) = (m : ℂ) ^ (-s) * f y := by
+    simp only [hf, norm_smul, Real.norm_natCast, Complex.ofReal_mul]
+    rw [Complex.ofReal_mul_cpow (Nat.cast_nonneg m), Complex.ofReal_natCast]
+  obtain ⟨e, hel, her⟩ := exists_equiv_division_points Λ hm hR hR'
   have hzsum : Summable fun v : {v : Λ // v ≠ 0} ↦ f (v.val : Euc d) :=
     ((hsum 0).congr fun v ↦ by rw [zero_add]).subtype _
   have hpsum : Summable fun p : R × Λ ↦ f ((p.1 : Euc d) + p.2) := by
@@ -108,13 +121,14 @@ theorem sum_epsteinHurwitz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (E
     rw [hpsum.tsum_prod' fun x ↦ hsum x, tsum_fintype]
     exact Finset.sum_coe_sort R fun x ↦ ∑' v : Λ, f (x + v)
   have hl (p : R × Λ) :
-      f ((g (.inl p)).val : Euc d) = (m : ℂ) ^ (-s) * f ((p.1 : Euc d) + p.2) := hscale _
+      f ((e (.inl p)).val : Euc d) = (m : ℂ) ^ (-s) * f ((p.1 : Euc d) + p.2) := by
+    rw [hel, hscale]
   have hr (v : {v : Λ // v ≠ 0}) :
-      f ((g (.inr v)).val : Euc d) = (m : ℂ) ^ (-s) * f (v.val : Euc d) := hscale _
+      f ((e (.inr v)).val : Euc d) = (m : ℂ) ^ (-s) * f (v.val : Euc d) := by
+    rw [her, hscale]
   have key : ∑' v : {v : Λ // v ≠ 0}, f (v.val : Euc d) = (m : ℂ) ^ (-s) *
       (∑ x ∈ R, epsteinHurwitz Λ s x + ∑' v : {v : Λ // v ≠ 0}, f (v.val : Euc d)) := by
-    have he := (Equiv.ofBijective g ⟨hinj, hsurj⟩).tsum_eq fun w ↦ f (w.val : Euc d)
-    change ∑' z, f ((g z).val : Euc d) = _ at he
+    have he := e.tsum_eq fun w ↦ f (w.val : Euc d)
     conv_lhs => rw [← he]
     rw [Summable.tsum_sum ((hpsum.mul_left _).congr fun p ↦ (hl p).symm)
         ((hzsum.mul_left _).congr fun v ↦ (hr v).symm),

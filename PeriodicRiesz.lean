@@ -11,6 +11,9 @@ public import PeriodicRiesz.Potential.Basic
 public import PeriodicRiesz.Potential.Epstein
 public import PeriodicRiesz.Potential.Fourier
 public import PeriodicRiesz.Potential.Lattice
+public import PeriodicRiesz.Potential.Poisson
+public import PeriodicRiesz.Potential.Regularity
+public import PeriodicRiesz.Potential.Sums
 public import PeriodicRiesz.Rearrangement.OneDim
 public import PeriodicRiesz.Rearrangement.Riesz
 public import PeriodicRiesz.Special.BallEnergy

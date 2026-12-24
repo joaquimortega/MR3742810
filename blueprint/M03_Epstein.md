@@ -21,3 +21,10 @@ Export from `Potential/Basic.lean` if useful: a lemma "`s ↦ ∑_i nearTerm s r
   2. By hypothesis `π|v|² ≤ s/(2e)`. So `∫_1^∞ e^{-π|v|²τ}τ^{s/2-1}dτ ≥ ∫_1^∞ e^{-sτ/(2e)}τ^{s/2-1}dτ`; with `τ = eσ`, and restricting to `1 ≤ σ ≤ 1 + s^{-1/2}`, the integrand is `(σe^{1-σ})^{s/2}σ^{-1}` and `log σ + 1 - σ ≥ -(σ-1)²/2 ≥ -1/(2s)`
      for these `σ`. So the integral is `≥ e^{-1/4} s^{-1/2}/(1+s^{-1/2}) ≥ e^{-1/4}/(2√s)` for `s ≥ 1`.
   3. `e^{-1/4}/(2√(δd)) > 1/(δd) + 1/((1-δ)d)` for `d` large, depending only on `δ`.
+
+## Implementation notes
+* Files: `Potential/Epstein.lean` has the statements; the sum over the division points in the half-plane `Re s > d` is in `Potential/DivisionPoints.lean` and the positivity in `Potential/ShortVector.lean`. The holomorphy lemmas come from `Potential/Sums.lean`.
+* `epsteinZeta_eq_tsum` is `tsum_integral_Ioc_exp_eq` of M02 at `x = 0` (which may belong to `Λ`), minus the term `v = 0`.
+* The bijection used for the division points is onto `Λ \ {0}`: `(x, v) ↦ m (x + v)` on `R × Λ` together with `v ↦ m v` on `Λ \ {0}`.
+* `epsteinZeta_pos_of_short_vector`, step 1: there is no identity on `[1, π]`. Only a lower bound is needed, so the terms `w ≠ 0` of the dual lattice are dropped in the Poisson formula before integrating: `∑_{v ∈ Λ} e^{-t|v|²} ≥ (π/t)^{d/2}`.
+* The condition `|v|² ≤ δd/(2πe)` is not the one printed in Remark 2, see item 1.15 of `NOTEBOOK.md`.

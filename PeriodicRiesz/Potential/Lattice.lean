@@ -8,6 +8,7 @@ module
 public import PeriodicRiesz.Defs
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.Covolume
+import PeriodicRiesz.Dpp.Projection
 
 /-!
 # Lattices, dual lattices and characters
@@ -17,14 +18,13 @@ characters `e^{2πi⟨u, w⟩}`, `w ∈ Λ^*`.
 
 ## Main results
 
-* `dualLattice_eq_dual`, and `tsum_dualLattice`, `tsum_dualLattice_ne_zero`,
-  `summable_dualLattice_iff`, `summable_dualLattice_ne_zero_iff` to pass from sums over
-  `dualLattice Λ` to sums over `ZLattice.dual Λ`.
+* `dualLattice_eq_dual`: the dual lattice is `ZLattice.dual Λ` of Tau Ceti, so it is a lattice of
+  covolume `|Λ|⁻¹`.
+* `mem_dualLattice_latticeOf`, `covolume_latticeOf`: `Λ^* = (A^t)⁻¹ ℤ^d` and `|Λ| = |det A|`.
 
-## Implementation notes
-
-The lemma `isProjectionKernel_latticeKernel` is proved directly from the orthonormality of the
-characters, so that this file does not depend on the determinantal processes.
+* `integral_exp_mul_conj_exp_torusMeasure`: the characters are orthonormal on the torus.
+* `isProjectionKernel_latticeKernel`: the kernel of a finite set of characters is a projection
+  kernel, by `isProjectionKernel_of_orthonormal`.
 -/
 
 public section
@@ -58,39 +58,19 @@ theorem covolume_dualLattice (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] 
   simp only [dualLattice_eq_dual]
   exact ZLattice.covolume_dual Λ
 
-/-- The nonzero points of `dualLattice Λ` are those of `ZLattice.dual Λ`. -/
-@[expose] noncomputable def dualLatticeNeZeroEquiv (Λ : Submodule ℤ (Euc d)) :
-    {w : dualLattice Λ // w ≠ 0} ≃ {w : ZLattice.dual Λ // w ≠ 0} :=
-  (LinearEquiv.ofEq _ _ (dualLattice_eq_dual Λ)).toEquiv.subtypeEquiv fun w ↦ by simp
+/-- `|e^{2πia}| = 1` for real `a`. -/
+theorem norm_exp_two_pi_I_mul (a : ℝ) : ‖Complex.exp (2 * π * Complex.I * (a : ℂ))‖ = 1 := by
+  rw [show 2 * (π : ℂ) * Complex.I * (a : ℂ) = ((2 * π * a : ℝ) : ℂ) * Complex.I by
+    push_cast; ring, Complex.norm_exp_ofReal_mul_I]
 
-/-- A sum over `dualLattice Λ` is a sum over `ZLattice.dual Λ`. -/
-theorem tsum_dualLattice {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    (Λ : Submodule ℤ (Euc d)) (f : Euc d → α) :
-    ∑' w : dualLattice Λ, f w = ∑' w : ZLattice.dual Λ, f w :=
-  (LinearEquiv.ofEq _ _ (dualLattice_eq_dual Λ)).toEquiv.tsum_eq
-    fun w : ZLattice.dual Λ ↦ f w
-
-/-- A sum over `dualLattice Λ \ {0}` is a sum over `ZLattice.dual Λ \ {0}`. -/
-theorem tsum_dualLattice_ne_zero {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    (Λ : Submodule ℤ (Euc d)) (f : Euc d → α) :
-    ∑' w : {w : dualLattice Λ // w ≠ 0}, f (w : Euc d) =
-      ∑' w : {w : ZLattice.dual Λ // w ≠ 0}, f (w : Euc d) :=
-  (dualLatticeNeZeroEquiv Λ).tsum_eq fun w : {w : ZLattice.dual Λ // w ≠ 0} ↦ f (w : Euc d)
-
-/-- Summability over `dualLattice Λ` is summability over `ZLattice.dual Λ`. -/
-theorem summable_dualLattice_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    (Λ : Submodule ℤ (Euc d)) (f : Euc d → α) :
-    (Summable fun w : dualLattice Λ ↦ f w) ↔ Summable fun w : ZLattice.dual Λ ↦ f w :=
-  (LinearEquiv.ofEq _ _ (dualLattice_eq_dual Λ)).toEquiv.summable_iff
-    (f := fun w : ZLattice.dual Λ ↦ f w)
-
-/-- Summability over `dualLattice Λ \ {0}` is summability over `ZLattice.dual Λ \ {0}`. -/
-theorem summable_dualLattice_ne_zero_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    (Λ : Submodule ℤ (Euc d)) (f : Euc d → α) :
-    (Summable fun w : {w : dualLattice Λ // w ≠ 0} ↦ f (w : Euc d)) ↔
-      Summable fun w : {w : ZLattice.dual Λ // w ≠ 0} ↦ f (w : Euc d) :=
-  (dualLatticeNeZeroEquiv Λ).summable_iff
-    (f := fun w : {w : ZLattice.dual Λ // w ≠ 0} ↦ f (w : Euc d))
+/-- For `w ∈ Λ^*` the character `x ↦ e^{2πi⟨x, w⟩}` is `Λ`-periodic. -/
+theorem exp_two_pi_I_inner_add_of_mem_dualLattice {Λ : Submodule ℤ (Euc d)} {v w : Euc d}
+    (hv : v ∈ Λ) (hw : w ∈ dualLattice Λ) (x : Euc d) :
+    Complex.exp (2 * π * Complex.I * (inner ℝ (x + v) w : ℝ)) =
+      Complex.exp (2 * π * Complex.I * (inner ℝ x w : ℝ)) := by
+  obtain ⟨n, hn⟩ := hw v hv
+  rw [inner_add_left, real_inner_comm w v, hn, Complex.ofReal_add, mul_add, Complex.exp_add,
+    Complex.ofReal_intCast, mul_comm _ (n : ℂ), Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
 variable (b : Basis (Fin d) ℝ (Euc d))
 
@@ -216,13 +196,8 @@ theorem integral_exp_torusMeasure {w : Euc d} (hw : w ∈ dualLattice (latticeOf
     have : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 h0
     rw [real_inner_smul_left, real_inner_self_eq_norm_sq]
     field_simp
-  have hper : ∀ v ∈ latticeOf b, ∀ x, f (x + v) = f x := by
-    intro v hv x
-    obtain ⟨n, hn⟩ := hw v hv
-    rw [real_inner_comm] at hn
-    simp only [hf, inner_add_left, hn, Complex.ofReal_add, Complex.ofReal_intCast, mul_add,
-      Complex.exp_add]
-    rw [mul_comm _ (n : ℂ), Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  have hper : ∀ v ∈ latticeOf b, ∀ x, f (x + v) = f x := fun v hv x ↦
+    exp_two_pi_I_inner_add_of_mem_dualLattice hv hw x
   have hshift : ∀ u, f (u + a) = -f u := by
     intro u
     simp only [hf, inner_add_left, ha, Complex.ofReal_add, mul_add, Complex.exp_add]
@@ -286,60 +261,23 @@ theorem isProjectionKernel_latticeKernel {κ : Finset (Euc d)}
     (hκ : (κ : Set (Euc d)) ⊆ dualLattice (latticeOf b)) :
     IsProjectionKernel (torusMeasure b) (latticeKernel κ) ∧
       HasTrace (torusMeasure b) (latticeKernel κ) κ.card := by
-  set e : Euc d → Euc d → ℂ := fun w u ↦ Complex.exp (2 * π * Complex.I * (inner ℝ u w : ℝ))
-    with he
-  have hcont : ∀ w, Continuous (e w) := fun w ↦ by fun_prop
-  have hstar : ∀ w u,
-      star (e w u) = Complex.exp (-(2 * π * Complex.I * (inner ℝ u w : ℝ))) := by
-    intro w u
-    rw [he, Complex.star_def, ← Complex.exp_conj]
-    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat, mul_neg, neg_mul]
-  have hK : ∀ u v, latticeKernel κ u v = ∑ w ∈ κ, e w u * star (e w v) := by
-    intro u v
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [hstar, he, ← Complex.exp_add, inner_sub_left, Complex.ofReal_sub, mul_sub, sub_eq_add_neg]
-  have hnorm : ∀ w u, ‖e w u‖ = 1 := fun w u ↦ by
-    simp [he, Complex.norm_exp]
-  have hint : ∀ w w', Integrable (fun u ↦ e w u * star (e w' u)) (torusMeasure b) := by
-    intro w w'
-    refine Integrable.of_bound ((hcont w).mul (hcont w').star).aestronglyMeasurable 1
-      (.of_forall fun u ↦ ?_)
-    simp [hnorm]
-  have hdiag : ∀ u, latticeKernel κ u u = κ.card := fun u ↦ by
-    simp [latticeKernel]
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  · unfold latticeKernel Function.uncurry
-    exact (by fun_prop : Continuous _).measurable
-  · intro x
-    refine MemLp.of_bound (Continuous.aestronglyMeasurable ?_) κ.card (.of_forall fun y ↦ ?_)
-    · unfold latticeKernel
-      fun_prop
-    · rw [hK]
-      refine (norm_sum_le _ _).trans ?_
-      simp [hnorm]
-  · intro x y
-    rw [hK, hK, map_sum]
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [map_mul, starRingEnd_apply, starRingEnd_apply, star_star, mul_comm]
-  · intro x y
-    have hexp : ∀ z, latticeKernel κ x z * latticeKernel κ z y =
-        ∑ w ∈ κ, ∑ w' ∈ κ, (e w x * star (e w' y)) * (e w' z * star (e w z)) := by
-      intro z
-      rw [hK, hK, Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun w _ ↦ Finset.sum_congr rfl fun w' _ ↦ by ring
-    have horth : ∀ w ∈ κ, ∀ w' ∈ κ,
-        ∫ z, e w' z * star (e w z) ∂torusMeasure b = if w' = w then 1 else 0 :=
-      fun w hw w' hw' ↦ integral_exp_mul_conj_exp_torusMeasure b (hκ hw') (hκ hw)
-    simp only [hexp]
-    rw [integral_finsetSum _ fun w _ ↦ integrable_finsetSum _ fun w' _ ↦ (hint w' w).const_mul _,
-      hK]
-    refine Finset.sum_congr rfl fun w hw ↦ ?_
-    rw [integral_finsetSum _ fun w' _ ↦ (hint w' w).const_mul _]
-    simp only [integral_const_mul]
-    rw [Finset.sum_congr rfl fun w' hw' ↦ by rw [horth w hw w' hw']]
-    simp [hw]
-  · simp only [hdiag]
-    exact integrable_const _
-  · simp [hdiag]
+  set φ : Fin κ.card → Euc d → ℂ := fun i u ↦
+    Complex.exp (2 * π * Complex.I * (inner ℝ u (κ.equivFin.symm i : Euc d) : ℝ)) with hφ
+  have hK : latticeKernel κ = fun x y ↦ ∑ i, φ i x * star (φ i y) := by
+    funext x y
+    rw [latticeKernel, ← Finset.sum_coe_sort κ, ← κ.equivFin.symm.sum_comp]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [hφ]
+    rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add, inner_sub_left]
+    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat, Complex.ofReal_sub]
+    ring_nf
+  have hcont : ∀ i, Continuous (φ i) := fun i ↦ by fun_prop
+  rw [hK]
+  refine isProjectionKernel_of_orthonormal (fun i ↦ (hcont i).measurable)
+    (fun i ↦ .of_bound (hcont i).aestronglyMeasurable 1
+      (.of_forall fun u ↦ (norm_exp_two_pi_I_mul _).le)) fun i j ↦ ?_
+  rw [integral_exp_mul_conj_exp_torusMeasure b (hκ (κ.equivFin.symm i).property)
+    (hκ (κ.equivFin.symm j).property)]
+  exact if_congr (by rw [Subtype.coe_inj, Equiv.apply_eq_iff_eq]) rfl rfl
 
 end PeriodicRiesz

@@ -8,22 +8,21 @@ module
 public import PeriodicRiesz.Potential.Basic
 import PeriodicRiesz.Potential.DivisionPoints
 import PeriodicRiesz.Potential.ShortVector
-import TauCeti.Algebra.Module.ZLattice.Summable
 
 /-!
 # The Epstein zeta function
 
 The properties of `ζ_Λ(s) = ∑_{v ∈ Λ \ {0}} |v|^{-s}` stated in Section 1.3 and Remark 2: analytic
 continuation, value at `0`, residue at `d`, the relation with the periodic Riesz potential on the
-points of `m⁻¹ Λ`, and the positivity result of Terras.
+points of `m⁻¹ Λ`, and the positivity for lattices with a short vector (Remark 2, where a result
+of Terras is quoted; the condition proved here is `|v|² ≤ δ d / (2πe)`, the one printed there is
+`|v|² ≤ δ² d / (πe)`, see item 1.15 of `NOTEBOOK.md`).
 
 ## Implementation notes
 
-* NOTEBOOK: the residue of `ζ_Λ` at `d` is `ω_{d-1} / |Λ|`; the paper omits the factor `|Λ|⁻¹`,
-  which is right only if `|Λ| = 1`.
-* `epsteinZeta_zero` does not use the lattice instances (with the junk values every series vanishes
-  at `s = 0`). The statement is frozen, so they are kept and the section-variable linter reports
-  them.
+The definition `epsteinZeta` is the representation "as in (1)". The relation with `F_{s,Λ}` on the
+points of `m⁻¹ Λ` is proved for `Re s > d` and extended by analytic continuation. The residue at
+`d` is `ω_{d-1} / |Λ|`, see item 1.6 of `NOTEBOOK.md`.
 -/
 
 public section
@@ -36,20 +35,18 @@ namespace PeriodicRiesz
 variable {d : ℕ} (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
 omit [IsZLattice ℝ Λ] in
-private lemma summable_exp_nonzero :
-    Summable fun v : {v : Λ // v ≠ 0} ↦ Real.exp (-(‖(v : Euc d)‖ ^ 2) / 2) := by
-  have h : Summable fun v : Λ ↦ Real.exp (-(‖(v : Euc d)‖ ^ 2) / 2) := by
-    refine (ZLattice.summable_exp_neg_mul_norm_add_sq Λ (c := 1 / 2) (by norm_num) 0).congr
-      fun v ↦ ?_
-    rw [zero_add]
-    congr 1
-    ring
-  exact h.comp_injective Subtype.val_injective
+/-- The first sum in the definition of `ζ_Λ` is entire. -/
+private lemma differentiable_tsum_nearTerm_ne_zero :
+    Differentiable ℂ fun s ↦ ∑' v : {v : Λ // v ≠ 0}, nearTerm s ‖(v : Euc d)‖ :=
+  differentiable_tsum_nearTerm norm_coe_ne_zero (summable_exp_neg_norm_sq_half_ne_zero Λ)
 
-private lemma norm_coe_ne_zero {L : Submodule ℤ (Euc d)} (v : {v : L // v ≠ 0}) :
-    ‖((v : L) : Euc d)‖ ≠ 0 := by
-  rw [Ne, norm_eq_zero, ZeroMemClass.coe_eq_zero]
-  exact v.property
+/-- The second sum in the definition of `ζ_Λ` is entire. -/
+private lemma differentiable_tsum_farTerm_ne_zero :
+    Differentiable ℂ fun s ↦
+      ∑' w : {w : dualLattice Λ // w ≠ 0}, farTerm d s ‖(w : Euc d)‖ := by
+  have h := differentiable_tsum_mul_farTerm d (c := fun _ ↦ 1) (fun _ ↦ norm_one.le)
+    norm_coe_ne_zero (summable_exp_neg_norm_sq_half_ne_zero (dualLattice Λ))
+  simpa only [one_mul] using h
 
 /-- `ζ_Λ(s) = ∑_{v ∈ Λ \ {0}} |v|^{-s}` for `Re s > d`. -/
 theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
@@ -64,7 +61,7 @@ theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
       (summable_norm_epsteinHurwitz Λ hs 0).of_norm.congr fun v ↦ by rw [zero_add]
     exact h.comp_injective Subtype.val_injective
   have hnear : Summable fun v : {v : Λ // v ≠ 0} ↦ nearTerm s ‖((v : Λ) : Euc d)‖ :=
-    (summable_norm_nearTerm_of_summable (summable_exp_nonzero Λ) s).of_norm
+    (summable_norm_nearTerm_of_summable (summable_exp_neg_norm_sq_half_ne_zero Λ) s).of_norm
   have hsplit : ∀ v : {v : Λ // v ≠ 0}, ((‖((v : Λ) : Euc d)‖ : ℝ) : ℂ) ^ (-s) =
       nearTerm s ‖((v : Λ) : Euc d)‖ + g v := fun v ↦ by
     rw [hg]
@@ -78,13 +75,7 @@ theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
     simp only [ZeroMemClass.coe_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
       zero_pow, zero_mul, neg_zero, Real.exp_zero, Complex.ofReal_one, one_mul]
   -- the sum over all of `Λ` is given by Poisson summation
-  have hall : Summable g := by
-    refine (Finset.summable_compl_iff ({0} : Finset Λ)).1 ?_
-    have h : Summable fun v : {v : Λ // v ≠ (0 : Λ)} ↦ g v := hfar
-    refine (h.comp_injective (i := fun w : {v : Λ // v ∉ ({0} : Finset Λ)} ↦
-      (⟨w.val, fun h0 ↦ w.property (Finset.mem_singleton.2 h0)⟩ : {v : Λ // v ≠ (0 : Λ)}))
-      fun a b hab ↦ ?_).congr fun w ↦ rfl
-    exact Subtype.ext (congrArg (fun u : {v : Λ // v ≠ (0 : Λ)} ↦ u.val) hab)
+  have hall : Summable g := (finite_singleton (0 : Λ)).summable_compl_iff.1 hfar
   have htot : ∑' v : Λ, g v = ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ *
       (∑' w : {w : dualLattice Λ // w ≠ 0}, farTerm d s ‖((w : dualLattice Λ) : Euc d)‖) +
       2 * (π : ℂ) ^ ((d : ℂ) / 2) * ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ /
@@ -94,13 +85,7 @@ theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
       one_mul] at h
     rw [← h]
     exact tsum_congr hg
-  have hsum : g 0 + ∑' v : {v : Λ // v ≠ 0}, g v = ∑' v : Λ, g v := by
-    rw [hall.tsum_eq_add_tsum_ite 0]
-    congr 1
-    have h := tsum_subtype_eq_of_support_subset (f := fun v : Λ ↦ if v = 0 then 0 else g v)
-      (s := {v : Λ | v ≠ 0}) fun v hv h0 ↦ hv (ite_eq_left h0)
-    rw [← h]
-    exact tsum_congr fun v ↦ (ite_eq_right v.property).symm
+  have hsum := (tsum_eq_apply_add_tsum_ne hall 0).symm
   rw [hg0] at hsum
   rw [tsum_congr hsplit, hnear.tsum_add hfar, eq_sub_of_add_eq' hsum, htot, epsteinZeta,
     show (s : ℂ) - d = -(d - s) by ring, mul_neg, div_neg]
@@ -108,24 +93,17 @@ theorem epsteinZeta_eq_tsum {s : ℂ} (hs : (d : ℝ) < s.re) :
 
 /-- The Epstein zeta function is holomorphic in `ℂ \ {d}`. -/
 theorem differentiableOn_epsteinZeta : DifferentiableOn ℂ (epsteinZeta Λ) {(d : ℂ)}ᶜ := by
-  have h1 : Differentiable ℂ fun s ↦ ∑' v : {v : Λ // v ≠ 0}, nearTerm s ‖(v : Euc d)‖ :=
-    differentiable_tsum_nearTerm norm_coe_ne_zero (summable_exp_nonzero Λ)
-  have h2 : Differentiable ℂ fun s ↦
-      ∑' w : {w : dualLattice Λ // w ≠ 0}, farTerm d s ‖(w : Euc d)‖ := by
-    have h := differentiable_tsum_mul_farTerm d (c := fun _ ↦ 1) (fun _ ↦ norm_one.le)
-      norm_coe_ne_zero (summable_exp_nonzero (dualLattice Λ))
-    simpa only [one_mul] using h
   have h3 : Differentiable ℂ fun s : ℂ ↦ (Complex.Gamma (s / 2 + 1))⁻¹ :=
     Complex.differentiable_one_div_Gamma.comp ((differentiable_id.div_const 2).add_const 1)
-  have h4 : Differentiable ℂ fun s : ℂ ↦ (Complex.Gamma (s / 2))⁻¹ :=
-    Complex.differentiable_one_div_Gamma.comp (differentiable_id.div_const 2)
   intro s hs
   have hds : (d : ℂ) - s ≠ 0 := sub_ne_zero.2 (Ne.symm hs)
   refine DifferentiableAt.differentiableWithinAt ?_
-  refine (((h1 s).add ((h2 s).const_mul _)).sub (h3 s)).sub ?_
+  refine (((differentiable_tsum_nearTerm_ne_zero Λ s).add
+    ((differentiable_tsum_farTerm_ne_zero Λ s).const_mul _)).sub (h3 s)).sub ?_
   have h5 : DifferentiableAt ℂ (fun s : ℂ ↦ 2 * (π : ℂ) ^ ((d : ℂ) / 2) *
       ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ * (Complex.Gamma (s / 2))⁻¹ * ((d : ℂ) - s)⁻¹) s :=
-    ((h4 s).const_mul _).mul (((differentiableAt_const _).sub differentiableAt_id).inv hds)
+    ((differentiable_one_div_Gamma_half s).const_mul _).mul 
+      (((differentiableAt_const _).sub differentiableAt_id).inv hds)
   refine h5.congr_of_eventuallyEq (Eventually.of_forall fun z ↦ ?_)
   simp only [div_eq_mul_inv, mul_inv, mul_assoc]
 
@@ -146,13 +124,6 @@ theorem tendsto_sub_mul_epsteinZeta (hd : 0 < d) :
   -- the part of `ζ_Λ` that is holomorphic at `d`
   set g : ℂ → ℂ := fun s ↦ epsteinZeta Λ s + c / (Complex.Gamma (s / 2) * (d - s)) with hg
   have hgc : ContinuousAt g d := by
-    have h1 : Differentiable ℂ fun s ↦ ∑' v : {v : Λ // v ≠ 0}, nearTerm s ‖(v : Euc d)‖ :=
-      differentiable_tsum_nearTerm norm_coe_ne_zero (summable_exp_nonzero Λ)
-    have h2 : Differentiable ℂ fun s ↦
-        ∑' w : {w : dualLattice Λ // w ≠ 0}, farTerm d s ‖(w : Euc d)‖ := by
-      have h := differentiable_tsum_mul_farTerm d (c := fun _ ↦ 1) (fun _ ↦ norm_one.le)
-        norm_coe_ne_zero (summable_exp_nonzero (dualLattice Λ))
-      simpa only [one_mul] using h
     have h3 : Differentiable ℂ fun s : ℂ ↦ (Complex.Gamma (s / 2 + 1))⁻¹ :=
       Complex.differentiable_one_div_Gamma.comp ((differentiable_id.div_const 2).add_const 1)
     have h : g = fun s ↦ ∑' v : {v : Λ // v ≠ 0}, nearTerm s ‖(v : Euc d)‖ +
@@ -162,10 +133,10 @@ theorem tendsto_sub_mul_epsteinZeta (hd : 0 < d) :
       funext s
       simp only [hg, hc, epsteinZeta, sub_add_cancel]
     rw [h]
-    exact ((h1.add (h2.const_mul _)).sub h3).continuous.continuousAt
+    exact (((differentiable_tsum_nearTerm_ne_zero Λ).add
+      ((differentiable_tsum_farTerm_ne_zero Λ).const_mul _)).sub h3).continuous.continuousAt
   have hG : ContinuousAt (fun s : ℂ ↦ (Complex.Gamma (s / 2))⁻¹) d :=
-    (Complex.differentiable_one_div_Gamma.comp
-      (differentiable_id.div_const 2)).continuous.continuousAt
+    differentiable_one_div_Gamma_half.continuous.continuousAt
   have hlim : Tendsto (fun s : ℂ ↦ (s - d) * g s + c * (Complex.Gamma (s / 2))⁻¹) (𝓝[≠] (d : ℂ))
       (𝓝 (((d : ℂ) - d) * g d + c * (Complex.Gamma ((d : ℂ) / 2))⁻¹)) := by
     refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
@@ -196,7 +167,7 @@ theorem tendsto_sub_mul_epsteinZeta (hd : 0 < d) :
 theorem epsteinZeta_im (s : ℝ) : (epsteinZeta Λ s).im = 0 := by
   have h1 : (∑' v : {v : Λ // v ≠ 0}, nearTerm s ‖(v : Euc d)‖).im = 0 := by
     rw [Complex.im_tsum
-      (summable_norm_nearTerm_of_summable (summable_exp_nonzero Λ) s).of_norm]
+      (summable_norm_nearTerm_of_summable (summable_exp_neg_norm_sq_half_ne_zero Λ) s).of_norm]
     simp [nearTerm_im]
   have h2 : (∑' w : {w : dualLattice Λ // w ≠ 0}, farTerm d s ‖(w : Euc d)‖).im = 0 := by
     rw [Complex.im_tsum (summable_norm_farTerm Λ s).of_norm]
@@ -235,14 +206,12 @@ theorem sum_periodicRiesz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (Eu
         (Complex.Gamma (s / 2) * (d - s)))) {(d : ℂ)}ᶜ := by
     have hpow : Differentiable ℂ fun s : ℂ ↦ (m : ℂ) ^ s - 1 :=
       (differentiable_id.const_cpow (.inl hm0)).sub_const 1
-    have hgamma : Differentiable ℂ fun s : ℂ ↦ (Complex.Gamma (s / 2))⁻¹ :=
-      Complex.differentiable_one_div_Gamma.comp (differentiable_id.div_const 2)
     have hpole : DifferentiableOn ℂ (fun s : ℂ ↦ ((d : ℂ) - s)⁻¹) {(d : ℂ)}ᶜ :=
       (differentiableOn_id.const_sub _).inv fun z hz ↦ sub_ne_zero.mpr (Ne.symm hz)
     refine (hpow.differentiableOn.mul (differentiableOn_epsteinZeta Λ)).add
       (DifferentiableOn.const_mul ?_ _)
     simp only [div_eq_mul_inv _ (Complex.Gamma _ * _), mul_inv]
-    exact (hgamma.differentiableOn.mul hpole).const_mul _
+    exact (differentiable_one_div_Gamma_half.differentiableOn.mul hpole).const_mul _
   have hz₀ : (d : ℂ) + 1 ∈ ({(d : ℂ)}ᶜ : Set ℂ) := by simp
   have hhalf : ∀ᶠ z : ℂ in 𝓝 ((d : ℂ) + 1), (d : ℝ) < z.re :=
     (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)
@@ -253,9 +222,10 @@ theorem sum_periodicRiesz_division_points {m : ℕ} (hm : 0 < m) {R : Finset (Eu
     Finset.sum_add_distrib, sum_epsteinHurwitz_division_points Λ hm hR hR' hz,
     epsteinZeta_eq_tsum Λ hz, Finset.sum_const, nsmul_eq_mul]
 
-/-- **Terras.** If `0 < δ < 1` and `d` is large, then `ζ_Λ(δ d) > 0` for every lattice of `ℝ^d` with
-`|Λ| = 1` and a vector `v ≠ 0` with `|v|² ≤ δ d / (2πe)`. The condition printed in Remark 2 is
-`|v|² ≤ δ² d / (πe)`, see `NOTEBOOK.md`. -/
+/-- Positivity for lattices with a short vector (Remark 2, where a result of Terras is quoted). If
+`0 < δ < 1` and `d` is large, then `ζ_Λ(δ d) > 0` for every lattice of `ℝ^d` with `|Λ| = 1` and a
+vector `v ≠ 0` with `|v|² ≤ δ d / (2πe)`. The condition printed in Remark 2 is
+`|v|² ≤ δ² d / (πe)`, see item 1.15 of `NOTEBOOK.md`. -/
 theorem epsteinZeta_pos_of_short_vector {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∀ᶠ d : ℕ in atTop, ∀ (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ],
       ZLattice.covolume Λ = 1 →

@@ -15,12 +15,10 @@ torus, `η ∈ Λ^*`, for `0 < s < d`. The case `η = 0` is the formula before (
 
 ## Implementation notes
 
-* SIMPLIFICATION: in the first sum of (1) the character is `Λ`-periodic, so unfolding is applied to
-  `x ↦ nearTerm s ‖x‖ e^{2πi⟨x, η⟩}`; only the Fubini theorem on `ℝ^d × (1, ∞)` is needed, and no
-  separate interchange of the lattice sum with the integral.
-* NOTEBOOK: in the proof of Theorem 1 the paper says that "the sums converge uniformly". This is
-  false on `Ω` for the first sum of (1), whose terms with `u + v` near `0` are unbounded. The
-  interchange is justified by absolute integrability, which uses `s < d`.
+In the first sum of (1) the character is `Λ`-periodic, so unfolding is applied to
+`x ↦ nearTerm s ‖x‖ e^{2πi⟨x, η⟩}`; only the Fubini theorem on `ℝ^d × (1, ∞)` is needed, and no
+separate interchange of the lattice sum with the integral. The interchange is justified by absolute
+integrability, which uses `s < d`, see item 1.2 of `NOTEBOOK.md`.
 -/
 
 public section
@@ -87,9 +85,7 @@ private noncomputable def coef (s : ℝ) (t : ℝ) : ℂ :=
 
 private lemma coef_eq {s t : ℝ} (ht : 0 < t) :
     coef s t = ((t ^ (s / 2 - 1) / Real.Gamma (s / 2) : ℝ) : ℂ) := by
-  rw [coef, Complex.ofReal_div, Complex.ofReal_cpow ht.le, ← Complex.Gamma_ofReal]
-  push_cast
-  rfl
+  exact cpow_div_Gamma_half_ofReal s ht.le
 
 private lemma norm_coef {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
     ‖coef s t‖ = t ^ (s / 2 - 1) / Real.Gamma (s / 2) := by
@@ -100,9 +96,7 @@ private lemma norm_coef {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
 private noncomputable def char (η x : Euc d) : ℂ :=
   Complex.exp (2 * π * Complex.I * (inner ℝ x η : ℝ))
 
-private lemma norm_char (η x : Euc d) : ‖char η x‖ = 1 := by
-  rw [char, Complex.norm_exp]
-  simp
+private lemma norm_char (η x : Euc d) : ‖char η x‖ = 1 := norm_exp_two_pi_I_mul _
 
 private lemma continuous_char (η : Euc d) : Continuous (char η) := by
   unfold char
@@ -148,24 +142,18 @@ private lemma integral_gaussian_char {t : ℝ} (ht : 0 < t) (η : Euc d) :
     field_simp
     ring
 
-private lemma integrable_gaussian {t : ℝ} (ht : 0 < t) :
-    Integrable fun x : Euc d ↦ Real.exp (-(‖x‖ ^ 2 * t)) := by
-  refine Integrable.of_integral_ne_zero ?_
-  have h := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := Euc d) ht
-  have he : (fun x : Euc d ↦ Real.exp (-(‖x‖ ^ 2 * t))) =
-      fun x : Euc d ↦ Real.exp (-t * ‖x‖ ^ 2) := by
-    funext x
-    ring_nf
-  rw [he, h]
-  exact (Real.rpow_pos_of_pos (by positivity) _).ne'
-
 private lemma integrable_heat {s : ℝ} (hs : 0 < s) (hsd : s < d) :
     Integrable (heat (d := d) s) (volume.prod (volume.restrict (Ioi (1 : ℝ)))) := by
   refine (integrable_prod_iff' (measurable_heat s).aestronglyMeasurable).2 ⟨?_, ?_⟩
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have ht0 : (0 : ℝ) < t := zero_lt_one.trans ht
     change Integrable (fun x : Euc d ↦ (Real.exp (-(‖x‖ ^ 2 * t)) : ℂ) * coef s t) volume
-    exact ((integrable_gaussian ht0).ofReal (𝕜 := ℂ)).mul_const _
+    refine Integrable.mul_const ?_ _
+    refine (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := Euc d) (b := (t : ℂ))
+      (by simpa using ht0) 0 0).congr (.of_forall fun x ↦ ?_)
+    simp only [zero_mul, add_zero, Complex.ofReal_exp]
+    push_cast
+    ring_nf
   · have hint : IntegrableOn (fun t : ℝ ↦ (π / t) ^ ((d : ℝ) / 2) * t ^ (s / 2 - 1) /
         Real.Gamma (s / 2)) (Ioi 1) := by
       refine (Integrable.of_integral_ne_zero ?_).div_const _
@@ -202,6 +190,16 @@ private noncomputable def modeTerm (s : ℝ) (η : Euc d) (t : ℝ) : ℂ :=
 private lemma farTerm_eq_integral_modeTerm (s : ℝ) (η : Euc d) :
     farTerm d s ‖η‖ = ∫ t in Ioc (0 : ℝ) 1, modeTerm s η t := rfl
 
+/-- The integral over `ℝ^d` of the integrand of the first integral in (1) times a character. -/
+private lemma integral_heat_mul_char (s : ℝ) (η : Euc d) {t : ℝ} (ht : 0 < t) :
+    ∫ x : Euc d, heat s (x, t) * char η x = modeTerm s η t := by
+  have h : ∀ x : Euc d, heat s (x, t) * char η x =
+      (Real.exp (-(‖x‖ ^ 2 * t)) : ℂ) * char η x * coef s t := fun x ↦ by
+    rw [heat]
+    ring
+  simp_rw [h]
+  rw [integral_mul_const, integral_gaussian_char ht, modeTerm]
+
 private lemma integral_nearTerm_mul_char {s : ℝ} (hs : 0 < s) (hsd : s < d) (η : Euc d) :
     ∫ x : Euc d, nearTerm s ‖x‖ * char η x = ∫ t in Ioi (1 : ℝ), modeTerm s η t := by
   have h1 : ∀ x : Euc d, nearTerm s ‖x‖ * char η x =
@@ -210,25 +208,13 @@ private lemma integral_nearTerm_mul_char {s : ℝ} (hs : 0 < s) (hsd : s < d) (�
   simp_rw [h1]
   rw [integral_integral_swap (integrable_heat_char hs hsd η)]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  have ht0 : (0 : ℝ) < t := zero_lt_one.trans ht
-  have h2 : ∀ x : Euc d, heat s (x, t) * char η x =
-      (Real.exp (-(‖x‖ ^ 2 * t)) : ℂ) * char η x * coef s t := fun x ↦ by
-    rw [heat]
-    ring
-  simp_rw [h2]
-  rw [integral_mul_const, integral_gaussian_char ht0, modeTerm]
+  exact integral_heat_mul_char s η (zero_lt_one.trans ht)
 
 private lemma integrableOn_modeTerm_Ioi_one {s : ℝ} (hs : 0 < s) (hsd : s < d) (η : Euc d) :
     IntegrableOn (modeTerm s η) (Ioi (1 : ℝ)) := by
   refine (integrable_heat_char hs hsd η).integral_prod_right.congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht0 : (0 : ℝ) < t := zero_lt_one.trans ht
-  have h2 : ∀ x : Euc d, heat s (x, t) * char η x =
-      (Real.exp (-(‖x‖ ^ 2 * t)) : ℂ) * char η x * coef s t := fun x ↦ by
-    rw [heat]
-    ring
-  simp_rw [h2]
-  rw [integral_mul_const, integral_gaussian_char ht0, modeTerm]
+  exact integral_heat_mul_char s η (zero_lt_one.trans ht)
 
 /-- The integral over `(0, ∞)` of the mode `η ≠ 0`. -/
 private lemma integral_modeTerm {s : ℝ} (hsd : s < d) {η : Euc d} (hη : η ≠ 0) :
@@ -279,14 +265,11 @@ private lemma periodicRiesz_eq (u : Euc d) :
 
 private lemma summable_norm_farSum (s : ℝ) (u : Euc d) :
     Summable fun w : {w : dualLattice (latticeOf b) // w ≠ 0} ↦
-      ‖char (w : Euc d) u * farTerm d s ‖(w : Euc d)‖‖ := by
-  simpa only [norm_mul, norm_char, one_mul] using
-    summable_norm_farTerm (latticeOf b) (s : ℂ)
+      ‖char (w : Euc d) u * farTerm d s ‖(w : Euc d)‖‖ :=
+  summable_norm_exp_mul_farTerm (latticeOf b) (s : ℂ) u
 
-private lemma continuous_farSum (s : ℝ) : Continuous (farSum b s) := by
-  refine continuous_tsum (fun w ↦ (continuous_char _).mul continuous_const)
-    (summable_norm_farTerm (latticeOf b) (s : ℂ)) fun w u ↦ ?_
-  rw [norm_mul, norm_char, one_mul]
+private lemma continuous_farSum (s : ℝ) : Continuous (farSum b s) :=
+  continuous_tsum_exp_mul_farTerm (latticeOf b) (s : ℂ)
 
 private lemma integrable_farSum (s : ℝ) : Integrable (farSum b s) (torusMeasure b) := by
   refine .of_bound (continuous_farSum b s).aestronglyMeasurable
@@ -337,12 +320,8 @@ private lemma integral_nearSum_mul_char (hs : 0 < s) (hsd : s < d) {η : Euc d}
       (continuous_char η).aestronglyMeasurable (.of_forall fun x ↦ (norm_char η x).le)
   rw [← integral_nearTerm_mul_char hs hsd η, ← integral_tsum_torusMeasure b hf]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
-  have hper : ∀ v : latticeOf b, char η (u + v) = char η u := by
-    intro v
-    obtain ⟨n, hn⟩ := hη v v.property
-    rw [char, char, inner_add_left, real_inner_comm η (v : Euc d), hn, Complex.ofReal_add,
-      mul_add, Complex.exp_add, Complex.ofReal_intCast, mul_comm _ (n : ℂ),
-      Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  have hper : ∀ v : latticeOf b, char η (u + v) = char η u := fun v ↦
+    exp_two_pi_I_inner_add_of_mem_dualLattice v.property hη u
   simp only [nearSum, hper, tsum_mul_right]
 
 private lemma integral_farSum_mul_char {η : Euc d} (hη : η ∈ dualLattice (latticeOf b)) :

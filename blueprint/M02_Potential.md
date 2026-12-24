@@ -47,3 +47,12 @@ Put `σ = Re s`. `|t^{s/2-1}| = t^{σ/2-1}` for `t > 0`.
   `|Λ|⁻¹ farTerm d s |η|`, which is the same integral over `(0,1]`. The sum is `|Λ|⁻¹ π^{d/2}/Γ(s/2) ∫_0^∞ t^{(s-d)/2-1} e^{-π²|η|²/t}dt = |Λ|⁻¹ π^{d/2}/Γ(s/2) (π|η|)^{s-d} Γ((d-s)/2)` with `α = (s-d)/2-1 < -1`, `c = π|η|`.
   `integral_periodicRiesz` (`η = 0`): the second sum gives `0`, the first `meanConst`.
 * `integral_integral_periodicRiesz_sub`: for fixed `u`, `v ↦ F(u - v)` is periodic; by evenness and translation invariance the inner integral is `∫ F dμ`.
+
+## Implementation notes
+* Files: `Potential/Basic.lean` only gathers `Potential/Sums` (convergence, holomorphy, splitting of `r^{-s}`), `Potential/Poisson` (Poisson summation, `periodicRiesz_eq_epsteinHurwitz_add`) and `Potential/Regularity` (periodicity, continuity, behaviour at `Λ`).
+* `isProjectionKernel_latticeKernel` uses `isProjectionKernel_of_orthonormal` of M01, so `Lattice` imports `Dpp/Projection`.
+* The sums over `dualLattice Λ` are not rewritten as sums over `ZLattice.dual Λ`; only `dualLattice_eq_dual` is needed. The lemmas `dualLatticeNeZeroEquiv`, `tsum_dualLattice(_ne_zero)` and `summable_dualLattice(_ne_zero)_iff` were not used and are removed.
+* All the convergence statements rest on one criterion, `∑_i e^{-r_i²/2} < ∞` (`summable_norm_nearTerm_of_summable`, `summable_norm_farTerm_of_summable`). The holomorphy in `s` (`differentiable_tsum_nearTerm`, `differentiable_tsum_mul_farTerm`, which need `r_i ≠ 0`) uses the differentiability of the Mellin transform, so there is no differentiation under the integral sign and no factor `log t`.
+* `not_summable_norm_rpow`: there is no separate case `s ≤ 0`. Convergence for some `s ≤ d` gives convergence for `s = d`, and then `|y|^{-d}` would be integrable at infinity.
+* `tendsto_periodicRiesz_nhdsWithin`: the continuity of the other terms is not needed; for `s > 0` all the near terms are nonnegative and the second sum is bounded.
+* `Fourier`: unfolding is applied to `x ↦ nearTerm s ‖x‖ e^{2πi⟨x,η⟩}` and Fubini is used on `ℝ^d × (1, ∞)`, so the lattice sum is not interchanged with the integral in `t`. See also item 1.2 of `NOTEBOOK.md`.
