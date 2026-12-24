@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PeriodicRiesz.Potential.Basic
+import PeriodicRiesz.Potential.DivisionPoints
+import PeriodicRiesz.Potential.ShortVector
 
 /-!
 # The Epstein zeta function
@@ -55,7 +57,34 @@ theorem sum_periodicRiesz_division_points (hd : 0 < d) {m : ℕ} (hm : 0 < m) {R
     ∑ x ∈ R, periodicRiesz Λ s x = ((m : ℂ) ^ s - 1) * epsteinZeta Λ s +
       R.card * (2 * (π : ℂ) ^ ((d : ℂ) / 2) * ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ /
         (Complex.Gamma (s / 2) * (d - s))) := by
-  sorry
+  have hm0 : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
+  have hconn : IsPreconnected ({(d : ℂ)}ᶜ : Set ℂ) :=
+    (isConnected_compl_singleton_of_one_lt_rank (by simp) _).isPreconnected
+  have hL : DifferentiableOn ℂ (fun s ↦ ∑ x ∈ R, periodicRiesz Λ s x) {(d : ℂ)}ᶜ :=
+    (Differentiable.fun_sum fun x hx ↦
+      differentiable_periodicRiesz Λ (hR x hx).2).differentiableOn
+  have hrhs : DifferentiableOn ℂ (fun s ↦ ((m : ℂ) ^ s - 1) * epsteinZeta Λ s +
+      R.card * (2 * (π : ℂ) ^ ((d : ℂ) / 2) * ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ /
+        (Complex.Gamma (s / 2) * (d - s)))) {(d : ℂ)}ᶜ := by
+    have hpow : Differentiable ℂ fun s : ℂ ↦ (m : ℂ) ^ s - 1 :=
+      (differentiable_id.const_cpow (.inl hm0)).sub_const 1
+    have hgamma : Differentiable ℂ fun s : ℂ ↦ (Complex.Gamma (s / 2))⁻¹ :=
+      Complex.differentiable_one_div_Gamma.comp (differentiable_id.div_const 2)
+    have hpole : DifferentiableOn ℂ (fun s : ℂ ↦ ((d : ℂ) - s)⁻¹) {(d : ℂ)}ᶜ :=
+      (differentiableOn_id.const_sub _).inv fun z hz ↦ sub_ne_zero.mpr (Ne.symm hz)
+    refine (hpow.differentiableOn.mul (differentiableOn_epsteinZeta Λ)).add
+      (DifferentiableOn.const_mul ?_ _)
+    simp only [div_eq_mul_inv _ (Complex.Gamma _ * _), mul_inv]
+    exact (hgamma.differentiableOn.mul hpole).const_mul _
+  have hz₀ : (d : ℂ) + 1 ∈ ({(d : ℂ)}ᶜ : Set ℂ) := by simp
+  have hhalf : ∀ᶠ z : ℂ in 𝓝 ((d : ℂ) + 1), (d : ℝ) < z.re :=
+    (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)
+  refine (hL.analyticOnNhd isOpen_compl_singleton).eqOn_of_preconnected_of_eventuallyEq
+    (hrhs.analyticOnNhd isOpen_compl_singleton) hconn hz₀ ?_ hs
+  filter_upwards [hhalf] with z hz
+  rw [Finset.sum_congr rfl fun x hx ↦ periodicRiesz_eq_epsteinHurwitz_add Λ hz (hR x hx).2,
+    Finset.sum_add_distrib, sum_epsteinHurwitz_division_points Λ hm hR hR' hz,
+    epsteinZeta_eq_tsum Λ hz, Finset.sum_const, nsmul_eq_mul]
 
 /-- **Terras.** If `0 < δ < 1` and `d` is large, then `ζ_Λ(δ d) > 0` for every lattice of `ℝ^d` with
 `|Λ| = 1` and a vector `v ≠ 0` with `|v|² ≤ δ d / (2πe)`. The condition printed in Remark 2 is
@@ -64,7 +93,7 @@ theorem epsteinZeta_pos_of_short_vector {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1
     ∀ᶠ d : ℕ in atTop, ∀ (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ],
       ZLattice.covolume Λ = 1 →
       (∃ v ∈ Λ, v ≠ 0 ∧ ‖v‖ ^ 2 ≤ δ * d / (2 * π * Real.exp 1)) →
-      0 < (epsteinZeta Λ ((δ * d : ℝ) : ℂ)).re := by
-  sorry
+      0 < (epsteinZeta Λ ((δ * d : ℝ) : ℂ)).re :=
+  eventually_re_epsteinZeta_pos hδ hδ1
 
 end PeriodicRiesz
