@@ -42,3 +42,5 @@ The existence of the constant `C_{s,d}` (formula (2), a theorem of [9]) is **not
 1. **The bound of Section 2.1 does not need the asymptotic formula (2).** As `ℰ(N)/(N(N-1))` does not decrease (`minEnergy_div_mono`), the bound for the sequence `t_N` gives it for all `N`:
    `ℰ_{s,Λ}(N) ≤ 2π^{d/2}|Λ|⁻¹/(Γ(s/2)(d-s)) N² + (A_{s,d}|Λ|^{-s/d} + ε) N^{1+s/d}` for every `ε > 0` and `N` large (`minEnergy_le_constA`).
 2. **The value of the integral** in Proposition 3 is, more simply, `Γ((d-s)/2) Γ((s+1)/2) / (2√π Γ(s/2+1) Γ((d+s)/2+1))`, by the duplication formula.
+3. **The positivity of `ζ_Λ(δd)` in Remark 2** needs only one consequence of Poisson's formula, `∑_{v ∈ Λ} e^{-t|v|²} ≥ (π/t)^{d/2}` for `|Λ| = 1` (`rpow_le_tsum_gaussian`), and the term of the short vector.
+4. **The Fourier coefficients of `F_{s,Λ}`** (proof of Theorem 1). The unfolding is applied to the whole first sum of (1), so Fubini's theorem is used only on `ℝ^d × (1, ∞)`.

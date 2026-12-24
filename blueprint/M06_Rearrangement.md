@@ -28,7 +28,7 @@ This proof is not in the paper nor in Lieb–Loss (they approximate by finite un
   set an open ball; everything is the increasing union of the balls `B(0,k)`. `{f^*>s}` is the centred ball with the measure of `{f>s}`, or everything if that measure is infinite (`exists_setOf_lt_schwarzRearrangement_eq_ball`, `setOf_lt_schwarzRearrangement_eq_univ`). If `|{f>s}| = ∞` use `{f>s} ∩ B(0,k) ↑ {f>s}`, monotone convergence, and that the ball is contained in everything.
   If `C_u` is everything both sides are `|A||B|`. The case `d = 0` apart: `C_u` is `∅` or the point, `f^* = f`.
 * `rearrangement_indicator_one`: proved. `volume_ball_rearrangement`: `EuclideanSpace.volume_ball`, `|B(0,r)| = r^d π^{d/2}/Γ(d/2+1) = r^d ω_{d-1}/d`.
-* `contEnergy_le_ball`: `theorem2` with `f = g = 𝟙_D` and `H(r) = (ENNReal.ofReal r)^{-t}`, which is `∞` at `0` (`Real.rpow` gives `0^{-t} = 0`, which is not monotone; the diagonal is a null set). Pass to Bochner integrals: the energies are finite (`integrableOn_norm_sub_rpow` of `Energy/RiemannSum`, imported; the inequality of `lintegral`s is proved from `theorem2` in `blueprint/snippets/energy_ball.lean`; show the inequality with `integral_eq_lintegral_of_nonneg_ae` and `ENNReal.toReal_mono` with the finiteness of the right side only). `dualMeasure Λ` is a finite multiple of the Lebesgue measure.
+* `contEnergy_le_ball`: `theorem2` with `f = g = 𝟙_D` and `H(r) = (ENNReal.ofReal r)^{-t}`, which is `∞` at `0` (`Real.rpow` gives `0^{-t} = 0`, which is not monotone; the diagonal is a null set). Pass to Bochner integrals: the energies are finite (`integrableOn_norm_sub_rpow` of `Energy/RiemannSum`, imported; the inequality of `lintegral`s is proved from `theorem2`; show the inequality with `integral_eq_lintegral_of_nonneg_ae` and `ENNReal.toReal_mono` with the finiteness of the right side only). `dualMeasure Λ` is a finite multiple of the Lebesgue measure.
 
 ## Implementation notes
 Differences between the final proof and the text above.
@@ -39,4 +39,3 @@ Differences between the final proof and the text above.
 * `theorem2`: the layer cakes are done one variable at a time. The balls `B(0,k)` enter only in `riesz_superlevel`, for superlevel sets of infinite measure; if `C_u` is everything, both sides are compared with `setLIntegral_const`.
   The case `d = 0` is contained in `radial_eq_univ_or_ae_eq_ball`.
 * The equality of balls of the same volume, their inclusion, and `rearrangement_indicator_one` use `Measure.setOf_addHaar_ball_norm_lt_addHaar_ball` of Tau Ceti.
-* `contEnergy_le_ball` does not use `blueprint/snippets/energy_ball.lean` as a file; the argument is in its proof.

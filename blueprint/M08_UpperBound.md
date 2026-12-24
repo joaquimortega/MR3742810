@@ -9,7 +9,7 @@ It is the definition of `C_{s,d}` in the paper, so the hypothesis only names the
   type is `0`; `le_ciInf` needs `Nonempty`): distinct small multiples of a vector of the basis.
 * First a private lemma, the paper's route, for `D` open, bounded, `|∂D| = 0`, `|D||Λ| = 1`: let `κ_N` be the frequencies of `D` (`exists_frequencies`) and `t_N = #κ_N → ∞`. (2) along `t_N` and Proposition 2 give `C|Λ|^{-s/d}t_N^{1+s/d} + o ≤ -k|Λ|⁻¹I t_N^{1+s/d} + o`, with `k = fourierConst d s`. Divide: `C ≤ -k I |Λ|^{s/d-1}`.
 * `secondOrderTerm_le_constA`: the private lemma with `D = B(0,r_d)`, `proposition3`, `integral_realBesselJ_sq` (the sphere has measure zero: `Measure.addHaar_sphere`).
-* `secondOrderTerm_le_contEnergy` for bounded measurable `D` (the paper says "any bounded domain", which is more than Proposition 2 gives): from `secondOrderTerm_le_constA`, `proposition3`, `integral_realBesselJ_sq` and `contEnergy_le_ball`; complete proof in `scratch/rv2_b.lean` of the main worktree (copied to `blueprint/snippets/section21.lean`).
+* `secondOrderTerm_le_contEnergy` for bounded measurable `D` (the paper says "any bounded domain", which is more than Proposition 2 gives): from `secondOrderTerm_le_constA`, `proposition3`, `integral_realBesselJ_sq` and `contEnergy_le_ball`.
 * `secondOrderTerm_neg`: `secondOrderTerm_le_constA` and `constA_neg`.
 * `minEnergy_le_constA`: let `a = -constA d s·|Λ|^{-s/d} > 0`, `c = meanConst > 0`, `t_N` for the ball. Fix `0 < δ < 1`. For large `n` put `N = ⌈(1+δ)n⌉`; then `t = t_N ≥ n` and `t/n → 1+δ`. By monotonicity `ℰ(n) ≤ (n(n-1)/(t(t-1)))ℰ(t) ≤ (n(n-1)/(t(t-1)))(ct² - at^{1+s/d} + o(t^{1+s/d}))`.
   `n(n-1)t²/(t(t-1)) ≤ n²`, since `(n-1)/n ≤ (t-1)/t`; the rest is `n^{1+s/d}(-a(1+δ)^{s/d-1} + o(1))`. Choose `δ` with `a(1 - (1+δ)^{s/d-1}) < ε/2`.
@@ -20,7 +20,6 @@ It is the definition of `C_{s,d}` in the paper, so the hypothesis only names the
 
 ## Implementation notes
 * `constA_neg` and `secondOrderTerm_le_constA` are stated before their uses; there are no auxiliary copies of them.
-* `secondOrderTerm_le_contEnergy` is as described above; the file `blueprint/snippets/section21.lean` is not needed any more.
 * `secondOrderTerm_le_epsteinZeta`: the points are indexed by `(ℤ/m)^d` (`exists_divisionPoints`); the sum of `F` over the nonzero classes is `re_sum_periodicRiesz_division_points`.
 * `minEnergy_le_constA`: with `K = A_{s,d}|Λ|^{-s/d}`, the sign of `K` is not used. `δ > 0` is chosen with `(K + ε/4)(1+δ)^{s/d-1} < K + ε`, and `N = ⌈(1+δ)n⌉`.
   The steps are `eventually_minEnergy_card_le`, `tendsto_comp_ceil_div`, `tendsto_ratio_rpow_mul` and `le_of_div_mul_sub_one_le`.

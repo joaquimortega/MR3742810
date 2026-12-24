@@ -258,10 +258,13 @@ variable {d : ℕ}
 @[expose] noncomputable def stdBasis (d : ℕ) : Basis (Fin d) ℝ (Euc d) :=
   (EuclideanSpace.basisFun (Fin d) ℝ).toBasis
 
+/-- Different integer coordinates give different vectors. -/
+theorem intVec_injective : Function.Injective (intVec (d := d)) := fun m n h ↦
+  funext fun i ↦ by simpa [intVec] using congrArg (fun x : Euc d ↦ x i) h
+
 /-- The frequencies `λ ∈ ℤ^d` with `‖λ‖_∞ ≤ N`. -/
 @[expose] noncomputable def cubeFrequencies (d N : ℕ) : Finset (Euc d) :=
-  (Finset.Icc (fun _ : Fin d ↦ -(N : ℤ)) fun _ ↦ (N : ℤ)).map
-    ⟨intVec, fun m n h ↦ funext fun i ↦ by simpa [intVec] using congrArg (fun x : Euc d ↦ x i) h⟩
+  (Finset.Icc (fun _ : Fin d ↦ -(N : ℤ)) fun _ ↦ (N : ℤ)).map ⟨intVec, intVec_injective⟩
 
 /-- The points `λ ∈ ℤ^d` with `λ_1² + ⋯ + λ_d² = N`; their number is `r_d(N)`. -/
 @[expose] def sphereFrequencies (d N : ℕ) : Finset (Fin d → ℤ) :=
@@ -396,7 +399,7 @@ end
 end
 
 run_cmd do
-  let source := `PeriodicRiesz.Potential.Basic
+  let source := `PeriodicRiesz.Potential.Sums
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -412,7 +415,9 @@ namespace PeriodicRiesz
 
 variable {d : ℕ}
 
-variable (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+variable (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ]
+
+variable [IsZLattice ℝ Λ]
 
 /-- For `Re s > d` the series `ζ_Λ(s; x) = ∑_v |x + v|^{-s}` converges absolutely. -/
 theorem summable_norm_epsteinHurwitz {s : ℂ} (hs : (d : ℝ) < s.re) (x : Euc d) :
@@ -440,6 +445,31 @@ theorem differentiable_periodicRiesz {x : Euc d} (hx : x ∉ Λ) :
     Differentiable ℂ fun s ↦ periodicRiesz Λ s x := by
   sorry
 
+end PeriodicRiesz
+
+end
+
+end
+
+run_cmd do
+  let source := `PeriodicRiesz.Potential.Poisson
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter Module Topology
+
+open scoped ENNReal Real
+
+namespace PeriodicRiesz
+
+variable {d : ℕ}
+
+variable (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+
 /-- `F_{s,Λ}(x) = ζ_Λ(s; x) + 2π^{d/2} |Λ|⁻¹ / (Γ(s/2) (d - s))` for `Re s > d`. With
 `differentiable_periodicRiesz` this is the analytic continuation of `ζ_Λ(s; x)` to `ℂ \ {d}`. -/
 theorem periodicRiesz_eq_epsteinHurwitz_add {s : ℂ} (hs : (d : ℝ) < s.re) {x : Euc d}
@@ -449,7 +479,30 @@ theorem periodicRiesz_eq_epsteinHurwitz_add {s : ℂ} (hs : (d : ℝ) < s.re) {x
         (Complex.Gamma (s / 2) * (d - s)) := by
   sorry
 
-variable {Λ}
+end PeriodicRiesz
+
+end
+
+end
+
+run_cmd do
+  let source := `PeriodicRiesz.Potential.Regularity
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter Module Topology
+
+open scoped ENNReal Real
+
+namespace PeriodicRiesz
+
+variable {d : ℕ}
+
+variable {Λ : Submodule ℤ (Euc d)} [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
 omit [IsZLattice ℝ Λ] in
 /-- For real `s` the values of `F_{s,Λ}` are real. -/
@@ -755,9 +808,10 @@ theorem tendsto_sub_mul_epsteinZeta (hd : 0 < d) :
       (𝓝 ((sphereArea d * (ZLattice.covolume Λ)⁻¹ : ℝ) : ℂ)) := by
   sorry
 
-/-- **Terras.** If `0 < δ < 1` and `d` is large, then `ζ_Λ(δ d) > 0` for every lattice of `ℝ^d` with
-`|Λ| = 1` and a vector `v ≠ 0` with `|v|² ≤ δ d / (2πe)`. The condition printed in Remark 2 is
-`|v|² ≤ δ² d / (πe)`, see `NOTEBOOK.md`. -/
+/-- Positivity for lattices with a short vector (Remark 2, where a result of Terras is quoted). If
+`0 < δ < 1` and `d` is large, then `ζ_Λ(δ d) > 0` for every lattice of `ℝ^d` with `|Λ| = 1` and a
+vector `v ≠ 0` with `|v|² ≤ δ d / (2πe)`. The condition printed in Remark 2 is
+`|v|² ≤ δ² d / (πe)`, see item 1.15 of `NOTEBOOK.md`. -/
 theorem epsteinZeta_pos_of_short_vector {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
     ∀ᶠ d : ℕ in atTop, ∀ (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ],
       ZLattice.covolume Λ = 1 →
@@ -925,7 +979,7 @@ section
 
 public section
 
-open MeasureTheory Metric Set Filter Module Topology Asymptotics
+open MeasureTheory Metric Set Filter Module Topology Pointwise Asymptotics
 
 open scoped ENNReal Real
 
@@ -947,6 +1001,15 @@ theorem minEnergy_le_integral_energy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s
       ∫ ω, energy (latticeOf b) s ω ∂dppMeasure (torusMeasure b) (latticeKernel κ) κ.card := by
   sorry
 
+/-- `A_{s,d} < 0` for `0 < s < d`. -/
+theorem constA_neg (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
+  sorry
+
+/-- Section 2.1 with the ball: `C_{s,d} ≤ A_{s,d}`. -/
+theorem secondOrderTerm_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s := by
+  sorry
+
 /-- Section 2.1: `C_{s,d} ≤ -π^{s-d/2} Γ((d-s)/2) / (Γ(s/2) |Λ|^{1-s/d}) I_ν^D(d - s)` for every
 bounded measurable `D` with `|D| |Λ| = 1`. -/
 theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
@@ -956,11 +1019,6 @@ theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < 
     C ≤ -(π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
         (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) *
         contEnergy (dualMeasure (latticeOf b)) D (d - s)) := by
-  sorry
-
-/-- Section 2.1 with the ball: `C_{s,d} ≤ A_{s,d}`. -/
-theorem secondOrderTerm_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
-    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s := by
   sorry
 
 /-- The bound of Section 2.1 without the asymptotic formula (2): for every `ε > 0` and every large
@@ -990,10 +1048,6 @@ theorem constA_zero (hd : 0 < d) : constA d 0 = -1 := by
 /-- The residue of `A_{s,d}` at `d` is `ω_{d-1}`. -/
 theorem tendsto_sub_mul_constA (hd : 0 < d) :
     Tendsto (fun s : ℝ ↦ (s - d) * constA d s) (𝓝[≠] (d : ℝ)) (𝓝 (sphereArea d)) := by
-  sorry
-
-/-- `A_{s,d} < 0` for `0 < s < d`. -/
-theorem constA_neg (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
   sorry
 
 end PeriodicRiesz

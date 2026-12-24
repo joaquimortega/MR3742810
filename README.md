@@ -55,7 +55,8 @@ A corrected version of the paper is [`fixed/periodic_riesz_fixed.pdf`](fixed/per
 
 ## Status
 
-@STATUS@
+**No `sorry`; one hypothesis from the literature**, `HasSecondOrderTerm` (see above), in the four theorems `secondOrderTerm_*`. The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 61 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`PeriodicRieszChallenge.lean`](PeriodicRieszChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library `PeriodicRiesz` (8197 lines, 22 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 ## Building
 

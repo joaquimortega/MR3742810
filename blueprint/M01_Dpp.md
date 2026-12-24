@@ -27,10 +27,6 @@ Tau Ceti: `TauCeti.determinantalEnsemble μ φ` (density `|det φ_i(x_j)|²/n!`)
    with `measurePreserving_piFinTwo`. This is the computation of [4, (1.2.2)].
 5. `proposition1_real`: same with the Bochner form; integrability of each term from `integrable_comp_determinantalEnsemble`, whose hypothesis is the integrability of `det · f`, which is `hf` transported to `Fin 2 → X`.
 
-## Verified snippets
-`blueprint/snippets/prop1.lean` (by the referee) has a complete proof of the identity of `proposition1_real` for `finiteRankKernel φ`, with the sum over `Fin 2 ↪ Fin n`. Missing there: the reindexing of that sum as `∑ i, ∑ j with j ≠ i`
-(a pair `(i,j)`, `j ≠ i`, is an embedding of `Fin 2`: `Finset.sum_sigma'`/`Finset.sum_bij'` with `![i,j]`; or `Function.Embedding` and `finTwoArrowEquiv`; `Finset.offDiag`).
-
 ## Implementation notes
 * `Projection.lean`: `∫ ‖f‖² = ‖f‖²` for `f ∈ L²` is `MeasureTheory.Lp.integral_norm_sq_eq_norm_sq` of Tau Ceti. Nothing is assumed on `μ`.
-* `Process.lean`: the reindexing of `∑ i, ∑ j with j ≠ i` as a sum over `Fin 2 ↪ Fin n` (missing in the snippet) is the private lemma `sum_sum_ne_eq_sum_embedding`, proved with `Function.Embedding.twoEmbeddingEquiv`.
+* `Process.lean`: the reindexing of `∑ i, ∑ j with j ≠ i` as a sum over `Fin 2 ↪ Fin n` is the private lemma `sum_sum_ne_eq_sum_embedding`, proved with `Function.Embedding.twoEmbeddingEquiv`.
