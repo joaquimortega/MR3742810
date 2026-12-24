@@ -17,3 +17,10 @@ It is the definition of `C_{s,d}` in the paper, so the hypothesis only names the
   n[(m^s-1)ζ_Λ(s) + (n-1)meanConst]` (`sum_periodicRiesz_division_points`) `= meanConst·n² + ζ_Λ(s)n^{1+s/d} - O(n)`. Compare with (2) along `n = m^d`.
 * Remark 2. `constA_zero`: `d Γ(d/2)Γ(d+1)Γ(1/2)/(2^{d+1}Γ(d/2+1)²Γ((d+1)/2)) = 1` by the duplication formula and `Γ(d/2+1) = (d/2)Γ(d/2)`. `constA_neg`: all the Gamma factors are positive for `0 < s < d`.
   `tendsto_sub_mul_constA`: `(s-d)Γ((d-s)/2) = -2·((d-s)/2)Γ((d-s)/2) = -2Γ((d-s)/2+1) → -2`; the rest is continuous at `s = d`; the limit is `2d(2π)^d(d/ω_{d-1})Γ(d+1)Γ((d+1)/2)/(2^{d+1}Γ(d/2+1)²Γ(d+1)Γ((d+1)/2)) = dπ^d·(d/ω_{d-1})/Γ(d/2+1)² = ω_{d-1}`, as `d/ω_{d-1} = Γ(d/2+1)/π^{d/2}`.
+
+## Implementation notes
+* `constA_neg` and `secondOrderTerm_le_constA` are stated before their uses; there are no auxiliary copies of them.
+* `secondOrderTerm_le_contEnergy` is as described above; the file `blueprint/snippets/section21.lean` is not needed any more.
+* `secondOrderTerm_le_epsteinZeta`: the points are indexed by `(ℤ/m)^d` (`exists_divisionPoints`); the sum of `F` over the nonzero classes is `re_sum_periodicRiesz_division_points`.
+* `minEnergy_le_constA`: with `K = A_{s,d}|Λ|^{-s/d}`, the sign of `K` is not used. `δ > 0` is chosen with `(K + ε/4)(1+δ)^{s/d-1} < K + ε`, and `N = ⌈(1+δ)n⌉`.
+  The steps are `eventually_minEnergy_card_le`, `tendsto_comp_ceil_div`, `tendsto_ratio_rpow_mul` and `le_of_div_mul_sub_one_le`.

@@ -13,8 +13,11 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Fourier
 /-!
 # The energy of a ball
 
-The first part of Proposition 3: the energy of a set in terms of the Fourier transform of its
-indicator, and the energy of a ball with Bessel functions.
+The first part of Proposition 3 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some
+determinantal processes on flat tori*, Constr. Approx. 47 (2018), 75–88: the energy of a bounded
+set in terms of the Fourier transform of its indicator (`integral_norm_sub_rpow_eq_fourier`), the
+Fourier transform of the indicator of a ball (`fourier_indicator_ball`), and the energy of a ball
+with Bessel functions (`proposition3`).
 
 ## Implementation notes
 
@@ -23,8 +26,7 @@ indicator "in distributional sense". Here it is proved with Gaussians: `|x|^{-s}
 `e^{-t|x|²}`, each Gaussian is the Fourier transform of a Gaussian, and Tonelli gives the identity
 for Lebesgue integrals of nonnegative functions, which also gives the integrability.
 
-NOTEBOOK: the formula of the paper for `𝓕 𝟙_{B(0, r)}(ξ)` needs `ξ ≠ 0`, and Proposition 3 needs
-the range `0 < s < d`.
+Proposition 3 needs the range `0 < s < d`, see item 1.14 of `NOTEBOOK.md`.
 -/
 
 public section
@@ -35,6 +37,31 @@ open scoped ENNReal Real FourierTransform
 namespace PeriodicRiesz
 
 variable {d : ℕ}
+
+/-- The area `ω_{d-1}` of the unit sphere of `ℝ^d` is positive for `d > 0`. -/
+theorem sphereArea_pos (hd : 0 < d) : 0 < sphereArea d := by
+  have : (0 : ℝ) < d := by exact_mod_cast hd
+  have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
+  have := Real.pi_pos
+  unfold sphereArea
+  positivity
+
+/-- The constant in the Fourier transform of `|x|^{-s}` is positive for `0 < s < d`. -/
+theorem fourierConst_pos {s : ℝ} (hs : 0 < s) (hsd : s < d) : 0 < fourierConst d s := by
+  have := Real.Gamma_pos_of_pos (half_pos (sub_pos.2 hsd))
+  have := Real.Gamma_pos_of_pos (half_pos hs)
+  have := Real.pi_pos
+  unfold fourierConst
+  positivity
+
+/-- The energy for the measure `ν = |Λ| dx` is `|Λ|²` times the energy for the Lebesgue measure. -/
+theorem contEnergy_dualMeasure (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+    (D : Set (Euc d)) (t : ℝ) :
+    contEnergy (dualMeasure Λ) D t =
+      ZLattice.covolume Λ ^ 2 * ∫ x in D, ∫ y in D, ‖x - y‖ ^ (-t) := by
+  simp only [contEnergy, dualMeasure, Measure.restrict_smul, integral_smul_measure, smul_eq_mul,
+    integral_const_mul, ENNReal.toReal_ofReal (ZLattice.covolume_pos Λ).le]
+  ring
 
 /-- `∫_0^∞ e^{-r² t} t^{s/2-1} / Γ(s/2) dt = r^{-s}` for `r > 0`, as a Lebesgue integral. -/
 private theorem lintegral_exp_neg_mul_rpow_div_Gamma {r s : ℝ} (hr : 0 < r) (hs : 0 < s) :
@@ -227,28 +254,26 @@ private theorem lintegral_exp_neg_sq_eq_fourier {K : Set (Euc d)} (hK : Measurab
     ← ofReal_integral_eq_lintegral_ofReal hFi
       (Eventually.of_forall fun ξ ↦ mul_nonneg (hg0 ξ) (sq_nonneg _)), hreal]
 
-/-- `π^{s-d/2} Γ((d-s)/2) / Γ(s/2) ∫ |𝓕 𝟙_K(ξ)|² |ξ|^{s-d} dξ = ∫_{K × K} |x - y|^{-s} dx dy` for a
-bounded measurable `K` and `0 < s < d`. -/
-theorem integral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet K)
+/-- The Fourier transform of the indicator of a bounded measurable set is measurable. -/
+private theorem measurable_fourier_indicator {K : Set (Euc d)} (hK : MeasurableSet K)
+    (hKb : Bornology.IsBounded K) : Measurable (𝓕 (K.indicator (1 : Euc d → ℂ))) := by
+  have hi : Integrable (K.indicator (1 : Euc d → ℂ)) :=
+    (integrable_indicator_iff hK).2 (integrableOn_const hKb.measure_lt_top.ne)
+  exact (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+    (by exact continuous_inner) hi).measurable
+
+/-- The identity between the energy of `K` and the Fourier transform of its indicator, for
+Lebesgue integrals: `|x - y|^{-s}` is an integral of Gaussians, and Tonelli. -/
+private theorem lintegral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet K)
     (hKb : Bornology.IsBounded K) {s : ℝ} (hs : 0 < s) (hsd : s < d) :
-    Integrable (fun ξ : Euc d ↦ ‖𝓕 (K.indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ (d - s)) ∧
-      ∫ x in K, ∫ y in K, ‖x - y‖ ^ (-s) =
-        fourierConst d s *
-          ∫ ξ : Euc d, ‖𝓕 (K.indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ (d - s) := by
+    ∫⁻ p in K ×ˢ K, ENNReal.ofReal (‖p.1 - p.2‖ ^ (-s)) ∂volume.prod volume =
+      ∫⁻ ξ : Euc d, ENNReal.ofReal (fourierConst d s *
+        (‖𝓕 (K.indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ ((d : ℝ) - s))) := by
   have hd : 0 < d := by exact_mod_cast hs.trans hsd
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   have hΓ : 0 < Real.Gamma (s / 2) := Real.Gamma_pos_of_pos (half_pos hs)
-  have hk : 0 < fourierConst d s := by
-    have := Real.Gamma_pos_of_pos (half_pos (sub_pos.2 hsd))
-    have := Real.pi_pos
-    unfold fourierConst
-    positivity
   set F : Euc d → ℂ := 𝓕 (K.indicator (1 : Euc d → ℂ))
-  have hFm : Measurable F := by
-    have hi : Integrable (K.indicator (1 : Euc d → ℂ)) :=
-      (integrable_indicator_iff hK).2 (integrableOn_const hKb.measure_lt_top.ne)
-    exact (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
-      (by exact continuous_inner) hi).measurable
+  have hFm : Measurable F := measurable_fourier_indicator hK hKb
   set w : ℝ → ℝ := fun t ↦ t ^ (s / 2 - 1) / Real.Gamma (s / 2) with hw
   have hw0 : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ w t := fun t (ht : 0 < t) ↦
     div_nonneg (Real.rpow_nonneg ht.le _) hΓ.le
@@ -261,64 +286,76 @@ theorem integral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet 
       filter_upwards [Measure.ae_ne volume x] with y hy
       exact hy.symm
     · exact (isClosed_eq continuous_fst continuous_snd).measurableSet.compl
-  have key : ∫⁻ p, ENNReal.ofReal (‖p.1 - p.2‖ ^ (-s)) ∂S =
-      ∫⁻ ξ : Euc d, ENNReal.ofReal (fourierConst d s * (‖F ξ‖ ^ 2 / ‖ξ‖ ^ ((d : ℝ) - s))) := by
-    have h1 : ∫⁻ p, ENNReal.ofReal (‖p.1 - p.2‖ ^ (-s)) ∂S =
-        ∫⁻ t in Ioi (0 : ℝ), ∫⁻ p,
-          ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) * w t) ∂S := by
-      rw [lintegral_lintegral_swap]
-      · refine lintegral_congr_ae ?_
-        filter_upwards [hdiag] with p hp
-        exact (lintegral_exp_neg_mul_rpow_div_Gamma (norm_pos_iff.2 (sub_ne_zero.2 hp)) hs).symm
-      · refine Measurable.aemeasurable ?_
-        simp only [hw]
-        fun_prop
-    have h2 : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ p,
-          ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) * w t) ∂S =
-        ∫⁻ t in Ioi (0 : ℝ), ∫⁻ ξ : Euc d, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
-          Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) := by
-      refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-      have hm1 : Measurable fun p : Euc d × Euc d ↦
-          ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) := by fun_prop
-      have hm2 : Measurable fun ξ : Euc d ↦ ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
-          Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * ‖F ξ‖ ^ 2) := by fun_prop
-      have e1 : ∀ p : Euc d × Euc d,
-          ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) * w t) =
-            ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) * ENNReal.ofReal (w t) :=
-        fun p ↦ ENNReal.ofReal_mul (Real.exp_pos _).le
-      have e2 : ∀ ξ : Euc d, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
-            Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) =
-          ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) * Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) *
-            ‖F ξ‖ ^ 2) * ENNReal.ofReal (w t) := by
-        intro ξ
-        rw [← ENNReal.ofReal_mul' (hw0 t ht)]
-        ring_nf
-      simp_rw [e1, e2]
-      rw [lintegral_mul_const _ hm1, lintegral_mul_const _ hm2, hS,
-        lintegral_exp_neg_sq_eq_fourier hK hKb ht]
-    have h3 : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ ξ : Euc d, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
+  have h1 : ∫⁻ p, ENNReal.ofReal (‖p.1 - p.2‖ ^ (-s)) ∂S =
+      ∫⁻ t in Ioi (0 : ℝ), ∫⁻ p,
+        ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) * w t) ∂S := by
+    rw [lintegral_lintegral_swap]
+    · refine lintegral_congr_ae ?_
+      filter_upwards [hdiag] with p hp
+      exact (lintegral_exp_neg_mul_rpow_div_Gamma (norm_pos_iff.2 (sub_ne_zero.2 hp)) hs).symm
+    · refine Measurable.aemeasurable ?_
+      simp only [hw]
+      fun_prop
+  have h2 : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ p,
+        ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) * w t) ∂S =
+      ∫⁻ t in Ioi (0 : ℝ), ∫⁻ ξ : Euc d, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
+        Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) := by
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+    have hm1 : Measurable fun p : Euc d × Euc d ↦
+        ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) := by fun_prop
+    have hm2 : Measurable fun ξ : Euc d ↦ ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
+        Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * ‖F ξ‖ ^ 2) := by fun_prop
+    have e1 : ∀ p : Euc d × Euc d,
+        ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) * w t) =
+          ENNReal.ofReal (Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) * ENNReal.ofReal (w t) :=
+      fun p ↦ ENNReal.ofReal_mul (Real.exp_pos _).le
+    have e2 : ∀ ξ : Euc d, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
           Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) =
-        ∫⁻ ξ : Euc d, ENNReal.ofReal (fourierConst d s * (‖F ξ‖ ^ 2 / ‖ξ‖ ^ ((d : ℝ) - s))) := by
-      rw [lintegral_lintegral_swap]
-      · refine lintegral_congr_ae ?_
-        filter_upwards [Measure.ae_ne volume (0 : Euc d)] with ξ hξ
-        have e : ∀ t : ℝ, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
-              Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) =
-            ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
-              Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t) * ENNReal.ofReal (‖F ξ‖ ^ 2) :=
-          fun t ↦ ENNReal.ofReal_mul' (sq_nonneg _)
-        simp_rw [e]
-        rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
-        simp only [hw]
-        rw [lintegral_gaussian_mul_rpow_div_Gamma (norm_pos_iff.2 hξ) hs hsd,
-          ← ENNReal.ofReal_mul' (sq_nonneg _)]
-        congr 1
-        ring
-      · refine Measurable.aemeasurable ?_
-        simp only [hw]
-        fun_prop
-    rw [h1, h2, h3]
-  have hker : Integrable (fun p : Euc d × Euc d ↦ ‖p.1 - p.2‖ ^ (-s)) S :=
+        ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) * Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) *
+          ‖F ξ‖ ^ 2) * ENNReal.ofReal (w t) := by
+      intro ξ
+      rw [← ENNReal.ofReal_mul' (hw0 t ht)]
+      ring_nf
+    simp_rw [e1, e2]
+    rw [lintegral_mul_const _ hm1, lintegral_mul_const _ hm2, hS,
+      lintegral_exp_neg_sq_eq_fourier hK hKb ht]
+  have h3 : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ ξ : Euc d, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
+        Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) =
+      ∫⁻ ξ : Euc d, ENNReal.ofReal (fourierConst d s * (‖F ξ‖ ^ 2 / ‖ξ‖ ^ ((d : ℝ) - s))) := by
+    rw [lintegral_lintegral_swap]
+    · refine lintegral_congr_ae ?_
+      filter_upwards [Measure.ae_ne volume (0 : Euc d)] with ξ hξ
+      have e : ∀ t : ℝ, ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
+            Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t * ‖F ξ‖ ^ 2) =
+          ENNReal.ofReal ((π / t) ^ ((d : ℝ) / 2) *
+            Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / t)) * w t) * ENNReal.ofReal (‖F ξ‖ ^ 2) :=
+        fun t ↦ ENNReal.ofReal_mul' (sq_nonneg _)
+      simp_rw [e]
+      rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+      simp only [hw]
+      rw [lintegral_gaussian_mul_rpow_div_Gamma (norm_pos_iff.2 hξ) hs hsd,
+        ← ENNReal.ofReal_mul' (sq_nonneg _)]
+      congr 1
+      ring
+    · refine Measurable.aemeasurable ?_
+      simp only [hw]
+      fun_prop
+  rw [h1, h2, h3]
+
+/-- `π^{s-d/2} Γ((d-s)/2) / Γ(s/2) ∫ |𝓕 𝟙_K(ξ)|² |ξ|^{s-d} dξ = ∫_{K × K} |x - y|^{-s} dx dy` for a
+bounded measurable `K` and `0 < s < d`. -/
+theorem integral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet K)
+    (hKb : Bornology.IsBounded K) {s : ℝ} (hs : 0 < s) (hsd : s < d) :
+    Integrable (fun ξ : Euc d ↦ ‖𝓕 (K.indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ (d - s)) ∧
+      ∫ x in K, ∫ y in K, ‖x - y‖ ^ (-s) =
+        fourierConst d s *
+          ∫ ξ : Euc d, ‖𝓕 (K.indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ (d - s) := by
+  have hk : 0 < fourierConst d s := fourierConst_pos hs hsd
+  have key := lintegral_norm_sub_rpow_eq_fourier hK hKb hs hsd
+  have hFm := measurable_fourier_indicator hK hKb
+  set F : Euc d → ℂ := 𝓕 (K.indicator (1 : Euc d → ℂ))
+  have hker : IntegrableOn (fun p : Euc d × Euc d ↦ ‖p.1 - p.2‖ ^ (-s)) (K ×ˢ K)
+      (volume.prod volume) :=
     integrableOn_norm_sub_rpow hKb hK hsd
   have hker0 : ∀ p : Euc d × Euc d, 0 ≤ ‖p.1 - p.2‖ ^ (-s) := fun p ↦
     Real.rpow_nonneg (norm_nonneg _) _
@@ -338,7 +375,83 @@ theorem integral_norm_sub_rpow_eq_fourier {K : Set (Euc d)} (hK : MeasurableSet 
     (Eventually.of_forall fun ξ ↦ mul_nonneg hk.le (hG0 ξ)), integral_const_mul,
     ENNReal.ofReal_eq_ofReal_iff (integral_nonneg hker0)
       (mul_nonneg hk.le (integral_nonneg hG0))] at key
-  rw [← key, hS, setIntegral_prod _ hker]
+  rw [← key, setIntegral_prod _ hker]
+
+/-- `(ρ^d E_{d/2}(a²ρ²))' = ρ^{d-1} E_{d/2-1}(a²ρ²)` for the entire Bessel function `E_ν`: the
+derivative of `ρ^ν J_ν(aρ)` with `ν = d/2`, without the powers of `a`. -/
+private theorem hasDerivAt_pow_mul_besselJEntire (hd : 0 < d) (a : ℂ) (ρ : ℝ) :
+    HasDerivAt
+      (fun ρ : ℝ ↦ (ρ : ℂ) ^ d * Complex.besselJEntire ((d : ℂ) / 2) (a ^ 2 * (ρ : ℂ) ^ 2))
+      ((ρ : ℂ) ^ (d - 1) * Complex.besselJEntire ((d : ℂ) / 2 - 1) (a ^ 2 * (ρ : ℂ) ^ 2)) ρ := by
+  set ν : ℂ := (d : ℂ) / 2 with hν
+  have h1 : HasDerivAt (fun z : ℂ ↦ z ^ d * Complex.besselJEntire ν (a ^ 2 * z ^ 2))
+      ((ρ : ℂ) ^ (d - 1) * Complex.besselJEntire (ν - 1) (a ^ 2 * (ρ : ℂ) ^ 2)) (ρ : ℂ) := by
+    have h2 := (Complex.hasDerivAt_besselJEntire ν (a ^ 2 * (ρ : ℂ) ^ 2)).comp (ρ : ℂ)
+      ((hasDerivAt_pow 2 (ρ : ℂ)).const_mul (a ^ 2))
+    refine ((hasDerivAt_pow d (ρ : ℂ)).mul h2).congr_deriv ?_
+    have hrec := Complex.besselJEntire_eq_mul_sub_mul (ν - 1) (a ^ 2 * (ρ : ℂ) ^ 2)
+    rw [show ν - 1 + 1 = ν by ring, show ν - 1 + 2 = ν + 1 by ring] at hrec
+    have hpow : (ρ : ℂ) ^ d = (ρ : ℂ) ^ (d - 1) * ρ := by
+      rw [← pow_succ, Nat.sub_add_cancel hd]
+    have hdν : (d : ℂ) = 2 * ν := by
+      rw [hν]
+      ring
+    simp only [hrec, Function.comp_def]
+    rw [hpow, hdν]
+    push_cast
+    ring
+  exact h1.comp_ofReal
+
+/-- `∫_0^r J_{d/2-1}(aρ) ρ^{d/2} dρ = r^{d/2} J_{d/2}(ar) / a` for `a, r > 0` and `d > 0`. -/
+private theorem integral_besselJ_mul_rpow_half (hd : 0 < d) {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
+    ∫ ρ in (0 : ℝ)..r, Complex.besselJ ((d : ℂ) / 2 - 1) (a * ρ) * ((ρ ^ ((d : ℝ) / 2) : ℝ) : ℂ) =
+      (a : ℂ)⁻¹ * ((r ^ ((d : ℝ) / 2) : ℝ) : ℂ) * Complex.besselJ ((d : ℂ) / 2) (a * r) := by
+  set ν : ℝ := (d : ℝ) / 2 with hν
+  have hνc : (d : ℂ) / 2 = (ν : ℂ) := by
+    rw [hν]
+    push_cast
+    ring
+  rw [hνc]
+  -- the antiderivative `ρ^ν J_ν(aρ) / a`, written with the entire Bessel function
+  set G : ℝ → ℂ := fun ρ ↦ (a : ℂ) ^ ((ν : ℂ) - 1) *
+    ((ρ : ℂ) ^ d * Complex.besselJEntire ν ((a : ℂ) ^ 2 * (ρ : ℂ) ^ 2)) with hG
+  set G' : ℝ → ℂ := fun ρ ↦ (a : ℂ) ^ ((ν : ℂ) - 1) *
+    ((ρ : ℂ) ^ (d - 1) * Complex.besselJEntire ((ν : ℂ) - 1) ((a : ℂ) ^ 2 * (ρ : ℂ) ^ 2)) with hG'
+  have hderiv : ∀ ρ : ℝ, HasDerivAt G (G' ρ) ρ := fun ρ ↦ by
+    have h := (hasDerivAt_pow_mul_besselJEntire hd (a : ℂ) ρ).const_mul ((a : ℂ) ^ ((ν : ℂ) - 1))
+    rwa [hνc] at h
+  have hG'c : Continuous G' := by
+    have := (Complex.differentiable_besselJEntire ((ν : ℂ) - 1)).continuous
+    simp only [hG']
+    fun_prop
+  have hGG : ∀ ρ : ℝ, 0 < ρ →
+      G' ρ = Complex.besselJ ((ν : ℂ) - 1) (a * ρ) * ((ρ ^ ν : ℝ) : ℂ) := by
+    intro ρ hρ
+    have h1 : ((ρ ^ ν : ℝ) : ℂ) = (ρ : ℂ) ^ (ν : ℂ) := Complex.ofReal_cpow hρ.le _
+    have h2 : (ρ : ℂ) ^ ((ν : ℂ) - 1) * (ρ : ℂ) ^ (ν : ℂ) = (ρ : ℂ) ^ (d - 1) := by
+      rw [← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 hρ.ne'), ← Complex.cpow_natCast,
+        Nat.cast_sub hd, Nat.cast_one, ← show (ν : ℂ) - 1 + ν = (d : ℂ) - 1 by rw [← hνc]; ring]
+    rw [Complex.besselJ_eq_cpow_mul_besselJEntire, Complex.ofReal_mul_cpow ha.le, mul_pow, h1]
+    simp only [hG']
+    rw [← h2]
+    ring
+  have hint : ∫ ρ in (0 : ℝ)..r, Complex.besselJ ((ν : ℂ) - 1) (a * ρ) * ((ρ ^ ν : ℝ) : ℂ) =
+      ∫ ρ in (0 : ℝ)..r, G' ρ := by
+    rw [intervalIntegral.integral_of_le hr.le, intervalIntegral.integral_of_le hr.le]
+    exact setIntegral_congr_fun measurableSet_Ioc fun ρ hρ ↦ (hGG ρ hρ.1).symm
+  have hG0 : G 0 = 0 := by simp [hG, zero_pow hd.ne']
+  rw [hint, intervalIntegral.integral_eq_sub_of_hasDerivAt (fun ρ _ ↦ hderiv ρ)
+    (hG'c.intervalIntegrable _ _), hG0, sub_zero]
+  have h1 : ((r ^ ν : ℝ) : ℂ) = (r : ℂ) ^ (ν : ℂ) := Complex.ofReal_cpow hr.le _
+  have h2 : (r : ℂ) ^ (ν : ℂ) * (r : ℂ) ^ (ν : ℂ) = (r : ℂ) ^ d := by
+    rw [← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 hr.ne'), ← Complex.cpow_natCast,
+      ← show (ν : ℂ) + ν = (d : ℂ) by rw [← hνc]; ring]
+  have h4 : (a : ℂ) ^ ((ν : ℂ) - 1) = (a : ℂ) ^ (ν : ℂ) * (a : ℂ)⁻¹ := by
+    rw [Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 ha.ne'), Complex.cpow_one, div_eq_mul_inv]
+  rw [Complex.besselJ_eq_cpow_mul_besselJEntire, Complex.ofReal_mul_cpow ha.le, mul_pow, h1]
+  simp only [hG]
+  rw [← h2, h4]
+  ring
 
 /-- The Fourier transform of the indicator of a ball:
 `𝓕 𝟙_{B(0, r)}(ξ) = r^{d/2} J_{d/2}(2πr|ξ|) / |ξ|^{d/2}`. -/
@@ -356,10 +469,6 @@ theorem fourier_indicator_ball {r : ℝ} (hr : 0 < r) {ξ : Euc d} (hξ : ξ ≠
   have ha0 : 0 < a := by
     have := Real.pi_pos
     positivity
-  have hνc : (d : ℂ) / 2 = (ν : ℂ) := by
-    rw [hν]
-    push_cast
-    ring
   set φ : ℝ → ℂ := (Iio r).indicator 1 with hφ
   have hball : (ball (0 : Euc d) r).indicator (1 : Euc d → ℂ) = fun x ↦ φ ‖x‖ := by
     funext x
@@ -373,95 +482,96 @@ theorem fourier_indicator_ball {r : ℝ} (hr : 0 < r) {ξ : Euc d} (hξ : ξ ≠
       Measure.restrict_restrict measurableSet_Iio, inter_comm, Ioi_inter_Iio]
     exact ((by fun_prop : Continuous fun ρ : ℝ ↦ (ρ : ℂ) ^ (d - 1)).integrableOn_Icc
       (a := 0) (b := r)).mono_set Ioo_subset_Icc_self
-  -- the antiderivative `ρ^ν J_ν(aρ) / a`, written with the entire Bessel function
-  set G : ℝ → ℂ := fun ρ ↦ (a : ℂ) ^ ((ν : ℂ) - 1) *
-    ((ρ : ℂ) ^ d * Complex.besselJEntire ν ((a : ℂ) ^ 2 * (ρ : ℂ) ^ 2)) with hG
-  set G' : ℝ → ℂ := fun ρ ↦ (a : ℂ) ^ ((ν : ℂ) - 1) *
-    ((ρ : ℂ) ^ (d - 1) * Complex.besselJEntire ((ν : ℂ) - 1) ((a : ℂ) ^ 2 * (ρ : ℂ) ^ 2)) with hG'
-  have hderiv : ∀ ρ : ℝ, HasDerivAt G (G' ρ) ρ := by
-    intro ρ
-    have h1 : HasDerivAt (fun z : ℂ ↦ (a : ℂ) ^ ((ν : ℂ) - 1) *
-        (z ^ d * Complex.besselJEntire ν ((a : ℂ) ^ 2 * z ^ 2))) (G' ρ) (ρ : ℂ) := by
-      have h2 := (Complex.hasDerivAt_besselJEntire ν ((a : ℂ) ^ 2 * (ρ : ℂ) ^ 2)).comp (ρ : ℂ)
-        ((hasDerivAt_pow 2 (ρ : ℂ)).const_mul ((a : ℂ) ^ 2))
-      refine (((hasDerivAt_pow d (ρ : ℂ)).mul h2).const_mul _).congr_deriv ?_
-      have hrec := Complex.besselJEntire_eq_mul_sub_mul ((ν : ℂ) - 1) ((a : ℂ) ^ 2 * (ρ : ℂ) ^ 2)
-      rw [show (ν : ℂ) - 1 + 1 = ν by ring, show (ν : ℂ) - 1 + 2 = ν + 1 by ring] at hrec
-      have hpow : (ρ : ℂ) ^ d = (ρ : ℂ) ^ (d - 1) * ρ := by
-        rw [← pow_succ, Nat.sub_add_cancel hd]
-      have hdν : (d : ℂ) = 2 * ν := by
-        rw [← hνc]
-        ring
-      simp only [hG', hrec, Function.comp_def]
-      rw [hpow, hdν]
-      push_cast
-      ring
-    exact h1.comp_ofReal
-  have hG'c : Continuous G' := by
-    have := (Complex.differentiable_besselJEntire ((ν : ℂ) - 1)).continuous
-    simp only [hG']
-    fun_prop
-  have hGG : ∀ ρ : ℝ, 0 < ρ →
-      G' ρ = Complex.besselJ ((ν : ℂ) - 1) (a * ρ) * ((ρ ^ ν : ℝ) : ℂ) := by
-    intro ρ hρ
-    have h1 : ((ρ ^ ν : ℝ) : ℂ) = (ρ : ℂ) ^ (ν : ℂ) := Complex.ofReal_cpow hρ.le _
-    have h2 : (ρ : ℂ) ^ ((ν : ℂ) - 1) * (ρ : ℂ) ^ (ν : ℂ) = (ρ : ℂ) ^ (d - 1) := by
-      rw [← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 hρ.ne'), ← Complex.cpow_natCast,
-        Nat.cast_sub hd, Nat.cast_one, ← show (ν : ℂ) - 1 + ν = (d : ℂ) - 1 by rw [← hνc]; ring]
-    rw [Complex.besselJ_eq_cpow_mul_besselJEntire, Complex.ofReal_mul_cpow ha0.le, mul_pow, h1]
-    simp only [hG']
-    rw [← h2]
-    ring
-  have hint : ∫ ρ in Ioi (0 : ℝ), φ ρ * Complex.besselJ ((d : ℂ) / 2 - 1) (2 * π * ‖ξ‖ * ρ) *
-      ((ρ ^ ((d : ℝ) / 2) : ℝ) : ℂ) = G r := by
-    have h1 : ∫ ρ in Ioi (0 : ℝ), φ ρ * Complex.besselJ ((d : ℂ) / 2 - 1) (2 * π * ‖ξ‖ * ρ) *
-        ((ρ ^ ((d : ℝ) / 2) : ℝ) : ℂ) = ∫ ρ in Ioi (0 : ℝ), (Iio r).indicator G' ρ := by
-      refine setIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
-      by_cases h : ρ < r
-      · have hc : (2 * π * ‖ξ‖ * ρ : ℂ) = (a : ℂ) * ρ := by
-          rw [ha]
-          push_cast
-          ring
-        simp only [hφ, indicator_of_mem (show ρ ∈ Iio r from h), Pi.one_apply, one_mul]
-        rw [hGG ρ hρ, hνc, hc]
-      · simp [hφ, h]
-    rw [h1, setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio,
-      ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr.le,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun ρ _ ↦ hderiv ρ)
-        (hG'c.intervalIntegrable _ _)]
-    have : G 0 = 0 := by simp [hG, zero_pow hd.ne']
-    rw [this, sub_zero]
-  rw [hball, TauCeti.fourier_radial φ hφi hξ, hint]
-  have h3 : G r = (a : ℂ)⁻¹ * ((r ^ ν : ℝ) : ℂ) * Complex.besselJ ν (a * r) := by
-    have h1 : ((r ^ ν : ℝ) : ℂ) = (r : ℂ) ^ (ν : ℂ) := Complex.ofReal_cpow hr.le _
-    have h2 : (r : ℂ) ^ (ν : ℂ) * (r : ℂ) ^ (ν : ℂ) = (r : ℂ) ^ d := by
-      rw [← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.2 hr.ne'), ← Complex.cpow_natCast,
-        ← show (ν : ℂ) + ν = (d : ℂ) by rw [← hνc]; ring]
-    have h4 : (a : ℂ) ^ ((ν : ℂ) - 1) = (a : ℂ) ^ (ν : ℂ) * (a : ℂ)⁻¹ := by
-      rw [Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 ha0.ne'), Complex.cpow_one,
-        div_eq_mul_inv]
-    rw [Complex.besselJ_eq_cpow_mul_besselJEntire, Complex.ofReal_mul_cpow ha0.le, mul_pow, h1]
-    simp only [hG]
-    rw [← h2, h4]
-    ring
-  have h4 : Complex.besselJ ν (a * r) = (realBesselJ ν (2 * π * r * ‖ξ‖) : ℂ) := by
-    have he : a * r = 2 * π * r * ‖ξ‖ := by
-      rw [ha]
-      ring
-    rw [← Complex.ofReal_mul, he, ofReal_realBesselJ]
-    have := Real.pi_pos
-    positivity
-  have h5 : ‖ξ‖ ^ (1 - (d : ℝ) / 2) = ‖ξ‖ * (‖ξ‖ ^ ν)⁻¹ := by
-    rw [← hν, Real.rpow_sub hξ0, Real.rpow_one, div_eq_mul_inv]
   have haC : (a : ℂ) = 2 * π * ‖ξ‖ := by
     rw [ha]
     push_cast
     ring
-  rw [h3, h4, h5, haC]
+  have hint : ∫ ρ in Ioi (0 : ℝ), φ ρ * Complex.besselJ ((d : ℂ) / 2 - 1) (2 * π * ‖ξ‖ * ρ) *
+      ((ρ ^ ((d : ℝ) / 2) : ℝ) : ℂ) =
+        (a : ℂ)⁻¹ * ((r ^ ν : ℝ) : ℂ) * Complex.besselJ ((d : ℂ) / 2) (a * r) := by
+    have h1 : ∫ ρ in Ioi (0 : ℝ), φ ρ * Complex.besselJ ((d : ℂ) / 2 - 1) (2 * π * ‖ξ‖ * ρ) *
+        ((ρ ^ ((d : ℝ) / 2) : ℝ) : ℂ) = ∫ ρ in Ioi (0 : ℝ), (Iio r).indicator
+          (fun ρ : ℝ ↦ Complex.besselJ ((d : ℂ) / 2 - 1) (a * ρ) *
+            ((ρ ^ ((d : ℝ) / 2) : ℝ) : ℂ)) ρ := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun ρ _ ↦ ?_
+      by_cases h : ρ < r <;> simp [hφ, h, haC]
+    rw [h1, setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio,
+      ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr.le,
+      integral_besselJ_mul_rpow_half hd ha0 hr]
+  rw [hball, TauCeti.fourier_radial φ hφi hξ, hint]
+  have h4 : Complex.besselJ ((d : ℂ) / 2) (a * r) = (realBesselJ ν (2 * π * r * ‖ξ‖) : ℂ) := by
+    have he : a * r = 2 * π * r * ‖ξ‖ := by
+      rw [ha]
+      ring
+    have hνc : (d : ℂ) / 2 = (ν : ℂ) := by
+      rw [hν]
+      push_cast
+      ring
+    rw [hνc, ← Complex.ofReal_mul, he, ofReal_realBesselJ]
+    have := Real.pi_pos
+    positivity
+  have h5 : ‖ξ‖ ^ (1 - (d : ℝ) / 2) = ‖ξ‖ * (‖ξ‖ ^ ν)⁻¹ := by
+    rw [← hν, Real.rpow_sub hξ0, Real.rpow_one, div_eq_mul_inv]
+  rw [h4, h5, haC]
   have h6 : (‖ξ‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hξ0.ne'
   have h7 : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
   push_cast
   field_simp
+
+/-- `∫ |𝓕 𝟙_{B(0, r)}(ξ)|² |ξ|^{-s} dξ = ω_{d-1} r^d (2πr)^s ∫_0^∞ J_{d/2}(t)² t^{-1-s} dt`, by
+polar coordinates. -/
+private theorem integral_norm_sq_fourier_indicator_ball_div (hd : 0 < d) {r : ℝ} (hr0 : 0 < r)
+    (s : ℝ) :
+    ∫ ξ : Euc d, ‖𝓕 ((ball (0 : Euc d) r).indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ s =
+      sphereArea d * (r ^ d * ((2 * π * r) ^ s *
+        ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s))) := by
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  have hπ := Real.pi_pos
+  set I : ℝ := ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) with hI
+  set f : ℝ → ℝ := fun ρ ↦ r ^ d * realBesselJ ((d : ℝ) / 2) (2 * π * r * ρ) ^ 2 /
+    ρ ^ ((d : ℝ) + s) with hf
+  have h1 : ∫ ξ : Euc d, ‖𝓕 ((ball (0 : Euc d) r).indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ s =
+      ∫ ξ : Euc d, f ‖ξ‖ := by
+    refine integral_congr_ae ?_
+    filter_upwards [Measure.ae_ne volume (0 : Euc d)] with ξ hξ
+    have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
+    have hsq : ∀ x : ℝ, 0 < x → (x ^ ((d : ℝ) / 2)) ^ 2 = x ^ d := fun x hx ↦ by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hx.le, ← Real.rpow_natCast x d]
+      congr 1
+      push_cast
+      ring
+    rw [fourier_indicator_ball hr0 hξ, Complex.norm_real, Real.norm_eq_abs, sq_abs, hf]
+    dsimp only
+    rw [div_pow, mul_pow, hsq r hr0, hsq _ hξ0, Real.rpow_add hξ0, Real.rpow_natCast, div_div]
+  have h2 : ∫ ρ in Ioi (0 : ℝ), ρ ^ (d - 1) • f ρ = r ^ d * ((2 * π * r) ^ s * I) := by
+    set g : ℝ → ℝ := fun t ↦ realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) with hg
+    have hc' : 0 < 2 * π * r := by positivity
+    have h3 : ∫ ρ in Ioi (0 : ℝ), ρ ^ (d - 1) • f ρ =
+        ∫ ρ in Ioi (0 : ℝ), r ^ d * (2 * π * r) ^ (1 + s) * g (2 * π * r * ρ) := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
+      have h4 : ρ ^ ((d : ℝ) + s) = ρ ^ (d - 1) * ρ ^ (1 + s) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_add hρ, Nat.cast_sub hd, Nat.cast_one]
+        ring_nf
+      have h5 : ρ ^ (d - 1) ≠ 0 := pow_ne_zero _ hρ.ne'
+      have h6 : (2 * π * r) ^ (1 + s) ≠ 0 := (Real.rpow_pos_of_pos hc' _).ne'
+      have h7 : ρ ^ (1 + s) ≠ 0 := (Real.rpow_pos_of_pos hρ _).ne'
+      simp only [hf, hg, smul_eq_mul]
+      rw [h4, Real.mul_rpow hc'.le hρ.le]
+      field_simp
+    rw [h3, integral_const_mul, integral_comp_mul_left_Ioi g 0 hc', mul_zero, smul_eq_mul,
+      Real.rpow_add hc', Real.rpow_one, hI]
+    have : (2 * π * r) ≠ 0 := hc'.ne'
+    field_simp
+  rw [h1, integral_fun_norm_addHaar volume f, finrank_euclideanSpace_fin, h2, measureReal_def,
+    EuclideanSpace.volume_ball, Fintype.card_fin, ENNReal.ofReal_one, one_pow, one_mul,
+    ENNReal.toReal_ofReal (by
+      have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
+      positivity), nsmul_eq_mul, smul_eq_mul]
+  have h8 : √π ^ d = π ^ ((d : ℝ) / 2) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hπ.le]
+    ring_nf
+  rw [h8, sphereArea]
+  ring
 
 /-- **Proposition 3.** Let `D = B(0, r)` with `r = (d |Λ|⁻¹ / ω_{d-1})^{1/d}`. Then `|D| |Λ| = 1`
 and `π^{s-d/2} Γ((d-s)/2) / (Γ(s/2) |Λ|^{1-s/d}) I_ν^D(d - s) = d (2π (d / ω_{d-1})^{1/d})^s ∫_0^∞
@@ -476,78 +586,23 @@ theorem proposition3 (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLatt
         d * (2 * π * (d / sphereArea d) ^ (1 / (d : ℝ))) ^ s *
           ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) := by
   have hd : 0 < d := by exact_mod_cast hs.trans hsd
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   have hπ := Real.pi_pos
   have : (0 : ℝ) < d := by exact_mod_cast hd
   set c : ℝ := ZLattice.covolume Λ with hc
   have hc0 : 0 < c := ZLattice.covolume_pos Λ
-  have hω : 0 < sphereArea d := by
-    have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
-    unfold sphereArea
-    positivity
+  have hω : 0 < sphereArea d := sphereArea_pos hd
   have hb : 0 < d * c⁻¹ / sphereArea d := by positivity
   have hr0 : 0 < r := hr ▸ Real.rpow_pos_of_pos hb _
   have hvol : volume.real (ball (0 : Euc d) r) * c = 1 := by
     rw [measureReal_def, hr, volume_ball_rearrangement hd (inv_nonneg.2 hc0.le),
       ENNReal.toReal_ofReal (inv_nonneg.2 hc0.le), inv_mul_cancel₀ hc0.ne']
   refine ⟨hvol, ?_⟩
-  set I : ℝ := ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) with hI
   have hds : (0 : ℝ) < d - s := by linarith
-  have hE : contEnergy (dualMeasure Λ) (ball 0 r) (d - s) =
-      c ^ 2 * ∫ x in ball (0 : Euc d) r, ∫ y in ball (0 : Euc d) r, ‖x - y‖ ^ (-((d : ℝ) - s)) := by
-    simp only [contEnergy, dualMeasure, Measure.restrict_smul, integral_smul_measure,
-      smul_eq_mul, integral_const_mul, ← hc, ENNReal.toReal_ofReal hc0.le]
-    ring
   have hF := (integral_norm_sub_rpow_eq_fourier (d := d) (K := ball 0 r) measurableSet_ball
     isBounded_ball hds (by linarith)).2
   rw [show (d : ℝ) - (d - s) = s by ring] at hF
-  have hrad : ∫ ξ : Euc d, ‖𝓕 ((ball (0 : Euc d) r).indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ s =
-      sphereArea d * (r ^ d * ((2 * π * r) ^ s * I)) := by
-    set f : ℝ → ℝ := fun ρ ↦ r ^ d * realBesselJ ((d : ℝ) / 2) (2 * π * r * ρ) ^ 2 /
-      ρ ^ ((d : ℝ) + s) with hf
-    have h1 : ∫ ξ : Euc d, ‖𝓕 ((ball (0 : Euc d) r).indicator (1 : Euc d → ℂ)) ξ‖ ^ 2 / ‖ξ‖ ^ s =
-        ∫ ξ : Euc d, f ‖ξ‖ := by
-      refine integral_congr_ae ?_
-      filter_upwards [Measure.ae_ne volume (0 : Euc d)] with ξ hξ
-      have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-      have hsq : ∀ x : ℝ, 0 < x → (x ^ ((d : ℝ) / 2)) ^ 2 = x ^ d := fun x hx ↦ by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul hx.le, ← Real.rpow_natCast x d]
-        congr 1
-        push_cast
-        ring
-      rw [fourier_indicator_ball hr0 hξ, Complex.norm_real, Real.norm_eq_abs, sq_abs, hf]
-      dsimp only
-      rw [div_pow, mul_pow, hsq r hr0, hsq _ hξ0, Real.rpow_add hξ0, Real.rpow_natCast, div_div]
-    have h2 : ∫ ρ in Ioi (0 : ℝ), ρ ^ (d - 1) • f ρ = r ^ d * ((2 * π * r) ^ s * I) := by
-      set g : ℝ → ℝ := fun t ↦ realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) with hg
-      have hc' : 0 < 2 * π * r := by positivity
-      have h3 : ∫ ρ in Ioi (0 : ℝ), ρ ^ (d - 1) • f ρ =
-          ∫ ρ in Ioi (0 : ℝ), r ^ d * (2 * π * r) ^ (1 + s) * g (2 * π * r * ρ) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
-        have h4 : ρ ^ ((d : ℝ) + s) = ρ ^ (d - 1) * ρ ^ (1 + s) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_add hρ, Nat.cast_sub hd, Nat.cast_one]
-          ring_nf
-        have h5 : ρ ^ (d - 1) ≠ 0 := pow_ne_zero _ hρ.ne'
-        have h6 : (2 * π * r) ^ (1 + s) ≠ 0 := (Real.rpow_pos_of_pos hc' _).ne'
-        have h7 : ρ ^ (1 + s) ≠ 0 := (Real.rpow_pos_of_pos hρ _).ne'
-        simp only [hf, hg, smul_eq_mul]
-        rw [h4, Real.mul_rpow hc'.le hρ.le]
-        field_simp
-      rw [h3, integral_const_mul, integral_comp_mul_left_Ioi g 0 hc', mul_zero, smul_eq_mul,
-        Real.rpow_add hc', Real.rpow_one, hI]
-      have : (2 * π * r) ≠ 0 := hc'.ne'
-      field_simp
-    rw [h1, integral_fun_norm_addHaar volume f, finrank_euclideanSpace_fin, h2, measureReal_def,
-      EuclideanSpace.volume_ball, Fintype.card_fin, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.toReal_ofReal (by
-        have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
-        positivity), nsmul_eq_mul, smul_eq_mul]
-    have h8 : √π ^ d = π ^ ((d : ℝ) / 2) := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hπ.le]
-      ring_nf
-    rw [h8, sphereArea]
-    ring
-  rw [hE, hF, hrad]
+  rw [contEnergy_dualMeasure, ← hc, hF,
+    integral_norm_sq_fourier_indicator_ball_div hd hr0]
   have hk : fourierConst d (d - s) =
       π ^ ((d : ℝ) / 2 - s) * Real.Gamma (s / 2) / Real.Gamma ((d - s) / 2) := by
     rw [fourierConst, show (d : ℝ) - s - (d : ℝ) / 2 = (d : ℝ) / 2 - s by ring,

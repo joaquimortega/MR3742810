@@ -12,28 +12,30 @@ public import PeriodicRiesz.Special.BallEnergy
 /-!
 # The upper bound for the minimal energy
 
-Section 2.1 and Remark 2 of the paper. The constant `C_{s,d}` is the one of the asymptotic formula
-(2) of Hardin, Saff, Simanek and Su. We do not prove that it exists: `HasSecondOrderTerm Λ s C` is
-the hypothesis that (2) holds with the constant `C`. The bound `minEnergy_le_constA` does not need
-it.
+Section 2.1 and Remark 2 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some
+determinantal processes on flat tori*, Constr. Approx. 47 (2018), 75–88. The constant `C_{s,d}` is
+the one of the asymptotic formula (2) of Hardin, Saff, Simanek and Su. We do not prove that it
+exists: `HasSecondOrderTerm Λ s C` is the hypothesis that (2) holds with the constant `C`.
+
+The minimal energy of `t` points is bounded by the expected energy of the determinantal process with
+`t` frequencies (`minEnergy_le_integral_energy`). For the frequencies of the ball `D^*`,
+Proposition 2 and Proposition 3 give `C_{s,d} ≤ A_{s,d}` (`secondOrderTerm_le_constA`), and the
+rearrangement inequality gives the bound for every bounded set (`secondOrderTerm_le_contEnergy`).
+The bound `minEnergy_le_constA` does not use (2): it follows from the monotonicity of
+`ℰ(n) / (n (n - 1))`. The bound `C_{s,d} ≤ ζ_Λ(s)` (`secondOrderTerm_le_epsteinZeta`) comes from
+the energy of the points of `m⁻¹ Λ`.
 
 ## Implementation notes
 
-* `secondOrderTerm_le_constA` follows the paper for the ball: (2) along the numbers `t_N` of
-  frequencies, and Proposition 2.
-* CORRECTION, NOTEBOOK: Section 2.1 of the paper takes "any bounded domain" `D` with `|D| |Λ| = 1`,
-  but Proposition 2 needs a boundary of measure zero. The bound is true for every bounded measurable
-  `D`: it follows from the bound for the ball and from the rearrangement inequality
-  (`contEnergy_le_ball`).
-* NOTEBOOK: the paper writes `ℰ(N) ≤ 𝔼 E` for the process with `t_N` points, not `N`; the
-  comparison with (2) is along `t_N`.
-* NOTEBOOK: the bound of Section 2.1 does not need the asymptotic formula (2)
-  (`minEnergy_le_constA`), by the monotonicity of `ℰ(n) / (n (n - 1))`.
+* `secondOrderTerm_le_contEnergy` is for every bounded measurable `D`, although Proposition 2 needs
+  a boundary of measure zero, and the comparison with (2) is along the numbers `t_N` of points of
+  the process; see item 1.13 of `NOTEBOOK.md`.
+* `minEnergy_le_constA` is the bound of Section 2.1 without (2), see item 3.1 of `NOTEBOOK.md`.
 -/
 
 public section
 
-open MeasureTheory Metric Set Filter Module Topology Asymptotics
+open MeasureTheory Metric Set Filter Module Topology Pointwise Asymptotics
 open scoped ENNReal Real
 
 namespace PeriodicRiesz
@@ -168,15 +170,12 @@ theorem minEnergy_div_mono (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [I
 
 /-! ### Section 2.1 -/
 
-/-- `A_{s,d} < 0` for `0 < s < d`, see `constA_neg`. -/
-private theorem constA_neg_aux (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
+/-- `A_{s,d} < 0` for `0 < s < d`. -/
+theorem constA_neg (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
   have hd : 0 < d := by exact_mod_cast hs.trans hsd
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
   have := Real.pi_pos
-  have hω : 0 < sphereArea d := by
-    have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
-    unfold sphereArea
-    positivity
+  have hω : 0 < sphereArea d := sphereArea_pos hd
   have := Real.Gamma_pos_of_pos (half_pos (sub_pos.2 hsd))
   have := Real.Gamma_pos_of_pos (show (0 : ℝ) < d + 1 by positivity)
   have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (s + 1) / 2 by positivity)
@@ -189,14 +188,24 @@ private theorem constA_neg_aux (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
   rw [neg_lt_zero]
   positivity
 
-/-- The radius of `D^*` is positive. -/
-private theorem ballRadius_pos (hd : 0 < d) {V : ℝ} (hV : 0 < V) :
-    0 < (d * V⁻¹ / sphereArea d) ^ (1 / (d : ℝ)) := by
-  have : (0 : ℝ) < d := by exact_mod_cast hd
-  have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
-  have := Real.pi_pos
-  unfold sphereArea
-  positivity
+/-- The ball `D^*` of Proposition 3 satisfies `|Λ| |D^*| = 1`, and its boundary has measure
+zero. -/
+private theorem covolume_mul_volume_ball (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ]
+    [IsZLattice ℝ Λ] (hs : 0 < s) (hsd : s < d) {r : ℝ}
+    (hr : r = (d * (ZLattice.covolume Λ)⁻¹ / sphereArea d) ^ (1 / (d : ℝ))) :
+    ZLattice.covolume Λ * volume.real (ball (0 : Euc d) r) = 1 ∧
+      volume (frontier (ball (0 : Euc d) r)) = 0 := by
+  have hd : 0 < d := by exact_mod_cast hs.trans hsd
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  have hr0 : 0 < r := by
+    have := sphereArea_pos hd
+    have := ZLattice.covolume_pos Λ
+    have : (0 : ℝ) < d := by exact_mod_cast hd
+    rw [hr]
+    positivity
+  refine ⟨(mul_comm _ _).trans (proposition3 Λ hs hsd hr).1, ?_⟩
+  rw [frontier_ball _ hr0.ne']
+  exact Measure.addHaar_sphere _ _ _
 
 /-- The energy term of Proposition 2 for the ball `D^*`. -/
 private theorem contEnergy_ball_eq (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ]
@@ -267,33 +276,25 @@ private theorem secondOrderTerm_le_of_isOpen (b : Basis (Fin d) ℝ (Euc d)) (hs
     linear_combination h5
   linarith
 
-/-- The bound `C_{s,d} ≤ A_{s,d}`, from the ball. -/
-private theorem secondOrderTerm_le_constA_aux (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s)
-    (hsd : s < d) {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s := by
-  have hd : 0 < d := by exact_mod_cast hs.trans hsd
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  have hcov := ZLattice.covolume_pos (latticeOf b)
+/-- Section 2.1 with the ball: `C_{s,d} ≤ A_{s,d}`. -/
+theorem secondOrderTerm_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s := by
   set r : ℝ := (d * (ZLattice.covolume (latticeOf b))⁻¹ / sphereArea d) ^ (1 / (d : ℝ)) with hr
-  have hr0 : 0 < r := ballRadius_pos hd hcov
-  have hv : ZLattice.covolume (latticeOf b) * volume.real (ball (0 : Euc d) r) = 1 :=
-    (mul_comm _ _).trans (proposition3 (latticeOf b) hs hsd hr).1
-  have hf : volume (frontier (ball (0 : Euc d) r)) = 0 := by
-    rw [frontier_ball _ hr0.ne']
-    exact Measure.addHaar_sphere _ _ _
+  obtain ⟨hv, hf⟩ := covolume_mul_volume_ball (latticeOf b) hs hsd hr
   have h := secondOrderTerm_le_of_isOpen b hs hsd hC isOpen_ball isBounded_ball hf hv
   rw [contEnergy_ball_eq (latticeOf b) hs hsd hr, neg_neg] at h
-  exact le_of_mul_le_mul_right h (Real.rpow_pos_of_pos hcov _)
+  exact le_of_mul_le_mul_right h (Real.rpow_pos_of_pos (ZLattice.covolume_pos (latticeOf b)) _)
 
-/-- The energy of the `m^d` points of `m⁻¹ Λ` modulo `Λ`. -/
-private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m : ℕ}
-    (hm : 0 < m) (hsd : s < d) :
-    ∃ ω : Fin (m ^ d) → Euc d, (∀ i j, i ≠ j → ω i - ω j ∉ latticeOf b) ∧
-      energy (latticeOf b) s ω = ((m ^ d : ℕ) : ℝ) *
-        (((m : ℝ) ^ s - 1) * (epsteinZeta (latticeOf b) s).re +
-          (((m ^ d : ℕ) : ℝ) - 1) * meanConst (latticeOf b) s) := by
+/-- Representatives of `m⁻¹ Λ / Λ` indexed by the group `(ℤ/m)^d`: the map `p` is a group
+morphism modulo `Λ`, and it induces a bijection from `(ℤ/m)^d` onto `m⁻¹ Λ / Λ`. -/
+private theorem exists_divisionPoints (b : Basis (Fin d) ℝ (Euc d)) {m : ℕ} (hm : 0 < m) :
+    ∃ p : (Fin d → ZMod m) → Euc d, p 0 = 0 ∧
+      (∀ g h, p g - p h - p (g - h) ∈ latticeOf b) ∧
+      (∀ g h, p g - p h ∈ latticeOf b → g = h) ∧
+      (∀ u, (m : ℝ) • p u ∈ latticeOf b) ∧
+      ∀ y, (m : ℝ) • y ∈ latticeOf b → ∃ u, y - p u ∈ latticeOf b := by
   have : NeZero m := ⟨hm.ne'⟩
   have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-  -- the points, indexed by the group `(ℤ/m)^d`
   set p : (Fin d → ZMod m) → Euc d := fun g ↦ ∑ i, (((g i).val : ℝ) / m) • b i with hp
   have hmem : ∀ x : Euc d, x ∈ latticeOf b ↔ ∀ i, ∃ z : ℤ, b.repr x i = z := by
     intro x
@@ -327,16 +328,68 @@ private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m
     rw [← hk, map_sub, map_sub, Finsupp.sub_apply, Finsupp.sub_apply, hrepr, hrepr, hrepr]
     push_cast
     ring
-  have hp0 : p 0 = 0 := by simp [hp]
+  refine ⟨p, by simp [hp], hsub, hinj, fun u ↦ ?_, fun y hy ↦ ?_⟩
+  · refine (hmem _).2 fun i ↦ ⟨(u i).val, ?_⟩
+    rw [map_smul, Finsupp.smul_apply, hrepr, smul_eq_mul, mul_div_cancel₀ _ hm0]
+    rfl
+  · choose z hz using (hmem _).1 hy
+    set u : Fin d → ZMod m := fun i ↦ (z i : ZMod m) with hu
+    refine ⟨u, (hmem _).2 fun i ↦ ?_⟩
+    obtain ⟨k, hk⟩ := hdiv (z i - (u i).val) (by simp [hu])
+    refine ⟨k, ?_⟩
+    have h1 := hz i
+    rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at h1
+    rw [← hk, map_sub, Finsupp.sub_apply, hrepr]
+    push_cast
+    rw [← h1]
+    field_simp
+
+/-- For `s < d` and a set `R` of representatives of the nonzero classes of `m⁻¹ Λ / Λ`,
+`∑_{x ∈ R} F_{s,Λ}(x) = (m^s - 1) ζ_Λ(s) + #R · meanConst`, with real values. -/
+private theorem re_sum_periodicRiesz_division_points (Λ : Submodule ℤ (Euc d))
+    [DiscreteTopology Λ] [IsZLattice ℝ Λ] {m : ℕ} (hm : 0 < m) {R : Finset (Euc d)}
+    (hR : ∀ x ∈ R, (m : ℝ) • x ∈ Λ ∧ x ∉ Λ)
+    (hR' : ∀ y, (m : ℝ) • y ∈ Λ → y ∉ Λ → ∃! x, x ∈ R ∧ y - x ∈ Λ) (hsd : s < d) :
+    ∑ x ∈ R, (periodicRiesz Λ s x).re =
+      ((m : ℝ) ^ s - 1) * (epsteinZeta Λ s).re + R.card * meanConst Λ s := by
+  have hsum := sum_periodicRiesz_division_points Λ hm hR hR' (s := (s : ℂ))
+    (by exact_mod_cast hsd.ne)
+  have hZ : epsteinZeta Λ s = ((epsteinZeta Λ s).re : ℂ) :=
+    Complex.ext rfl (by simp [epsteinZeta_im])
+  have h1 : (m : ℂ) ^ (s : ℂ) = (((m : ℝ) ^ s : ℝ) : ℂ) := by
+    rw [Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast]
+  have h2 : (π : ℂ) ^ ((d : ℂ) / 2) = ((π ^ ((d : ℝ) / 2) : ℝ) : ℂ) := by
+    rw [Complex.ofReal_cpow Real.pi_pos.le]
+    push_cast
+    rfl
+  have h3 : Complex.Gamma ((s : ℂ) / 2) = (Real.Gamma (s / 2) : ℂ) := by
+    rw [← Complex.Gamma_ofReal]
+    push_cast
+    rfl
+  have h4 : 2 * (π : ℂ) ^ ((d : ℂ) / 2) * ((ZLattice.covolume Λ : ℝ) : ℂ)⁻¹ /
+      (Complex.Gamma ((s : ℂ) / 2) * (d - s)) = (meanConst Λ s : ℂ) := by
+    rw [h2, h3, meanConst]
+    push_cast
+    ring
+  rw [h1, hZ, h4] at hsum
+  have h5 := congrArg Complex.re hsum
+  rw [Complex.re_sum] at h5
+  rw [h5]
+  norm_cast
+
+/-- The energy of the `m^d` points of `m⁻¹ Λ` modulo `Λ`. -/
+private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m : ℕ}
+    (hm : 0 < m) (hsd : s < d) :
+    ∃ ω : Fin (m ^ d) → Euc d, (∀ i j, i ≠ j → ω i - ω j ∉ latticeOf b) ∧
+      energy (latticeOf b) s ω = ((m ^ d : ℕ) : ℝ) *
+        (((m : ℝ) ^ s - 1) * (epsteinZeta (latticeOf b) s).re +
+          (((m ^ d : ℕ) : ℝ) - 1) * meanConst (latticeOf b) s) := by
+  have : NeZero m := ⟨hm.ne'⟩
+  obtain ⟨p, hp0, hsub, hinj, hsmul, hsurj⟩ := exists_divisionPoints b hm
   have hpinj : Function.Injective p := fun g h hgh ↦
     hinj g h (by rw [hgh, sub_self]; exact zero_mem _)
   have hnot : ∀ u, u ≠ 0 → p u ∉ latticeOf b := fun u hu h ↦
     hu (hinj u 0 (by rwa [hp0, sub_zero]))
-  have hsmul : ∀ u, (m : ℝ) • p u ∈ latticeOf b := by
-    intro u
-    refine (hmem _).2 fun i ↦ ⟨(u i).val, ?_⟩
-    rw [map_smul, Finsupp.smul_apply, hrepr, smul_eq_mul, mul_div_cancel₀ _ hm0]
-    rfl
   set R : Finset (Euc d) := (Finset.univ.erase 0).image p with hRdef
   have hR : ∀ x ∈ R, (m : ℝ) • x ∈ latticeOf b ∧ x ∉ latticeOf b := by
     intro x hx
@@ -345,18 +398,7 @@ private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m
   have hR' : ∀ y, (m : ℝ) • y ∈ latticeOf b → y ∉ latticeOf b →
       ∃! x, x ∈ R ∧ y - x ∈ latticeOf b := by
     intro y hy hy'
-    choose z hz using (hmem _).1 hy
-    set u : Fin d → ZMod m := fun i ↦ (z i : ZMod m) with hu
-    have hyu : y - p u ∈ latticeOf b := by
-      refine (hmem _).2 fun i ↦ ?_
-      obtain ⟨k, hk⟩ := hdiv (z i - (u i).val) (by simp [hu])
-      refine ⟨k, ?_⟩
-      have h1 := hz i
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at h1
-      rw [← hk, map_sub, Finsupp.sub_apply, hrepr]
-      push_cast
-      rw [← h1]
-      field_simp
+    obtain ⟨u, hyu⟩ := hsurj y hy
     have hu0 : u ≠ 0 := by
       intro h
       rw [h, hp0, sub_zero] at hyu
@@ -394,30 +436,7 @@ private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m
   have hRcard : (R.card : ℝ) = ((m ^ d : ℕ) : ℝ) - 1 := by
     rw [hRdef, Finset.card_image_of_injective _ hpinj, Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_univ, hcard, Nat.cast_sub (Nat.one_le_pow _ _ hm), Nat.cast_one]
-  have hsum := sum_periodicRiesz_division_points (latticeOf b) hm hR hR' (s := (s : ℂ))
-    (by exact_mod_cast hsd.ne)
-  have hZ : epsteinZeta (latticeOf b) s = ((epsteinZeta (latticeOf b) s).re : ℂ) :=
-    Complex.ext rfl (by simp [epsteinZeta_im])
-  have h1 : (m : ℂ) ^ (s : ℂ) = (((m : ℝ) ^ s : ℝ) : ℂ) := by
-    rw [Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast]
-  have h2 : (π : ℂ) ^ ((d : ℂ) / 2) = ((π ^ ((d : ℝ) / 2) : ℝ) : ℂ) := by
-    rw [Complex.ofReal_cpow Real.pi_pos.le]
-    push_cast
-    rfl
-  have h3 : Complex.Gamma ((s : ℂ) / 2) = (Real.Gamma (s / 2) : ℂ) := by
-    rw [← Complex.Gamma_ofReal]
-    push_cast
-    rfl
-  have h4 : 2 * (π : ℂ) ^ ((d : ℂ) / 2) * ((ZLattice.covolume (latticeOf b) : ℝ) : ℂ)⁻¹ /
-      (Complex.Gamma ((s : ℂ) / 2) * (d - s)) = (meanConst (latticeOf b) s : ℂ) := by
-    rw [h2, h3, meanConst]
-    push_cast
-    ring
-  rw [h1, hZ, h4] at hsum
-  have h5 := congrArg Complex.re hsum
-  rw [Complex.re_sum] at h5
-  rw [hE, h5, ← hRcard]
-  norm_cast
+  rw [hE, re_sum_periodicRiesz_division_points (latticeOf b) hm hR hR' hsd, hRcard]
 
 /-- Section 2.1: `C_{s,d} ≤ -π^{s-d/2} Γ((d-s)/2) / (Γ(s/2) |Λ|^{1-s/d}) I_ν^D(d - s)` for every
 bounded measurable `D` with `|D| |Λ| = 1`. -/
@@ -437,140 +456,102 @@ theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < 
     rw [← ENNReal.toReal_eq_toReal_iff' measure_ball_lt_top.ne hDb.measure_lt_top.ne]
     exact mul_right_cancel₀ hcov.ne' (h1.trans (hv.symm.trans (mul_comm _ _)))
   have h3 := contEnergy_le_ball hD hvol hds (by linarith) (latticeOf b)
-  have h4 : C ≤ constA d s := secondOrderTerm_le_constA_aux b hs hsd hC
+  have h4 : C ≤ constA d s := secondOrderTerm_le_constA b hs hsd hC
   have hk : 0 ≤ π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
       (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) := by
-    have := Real.Gamma_pos_of_pos (half_pos hds)
-    have := Real.Gamma_pos_of_pos (half_pos hs)
-    have := Real.pi_pos
-    positivity
+    rw [← div_div]
+    exact div_nonneg (fourierConst_pos hs hsd).le (Real.rpow_nonneg hcov.le _)
   rw [constA, ← h2] at h4
   have := mul_le_mul_of_nonneg_left h3 hk
   linarith
 
-/-- Section 2.1 with the ball: `C_{s,d} ≤ A_{s,d}`. -/
-theorem secondOrderTerm_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
-    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s :=
-  secondOrderTerm_le_constA_aux b hs hsd hC
+/-- The bound of Section 2.1 along the numbers `t_N` of frequencies of the ball `D^*`, by
+Proposition 2. -/
+private theorem eventually_minEnergy_card_le (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s)
+    (hsd : s < d) {r : ℝ}
+    (hr : r = (d * (ZLattice.covolume (latticeOf b))⁻¹ / sphereArea d) ^ (1 / (d : ℝ)))
+    {κ : ℕ → Finset (Euc d)} (hκ : ∀ N w, w ∈ κ N ↔
+      w ∈ dualLattice (latticeOf b) ∧ w ∈ (N : ℝ) ^ (1 / (d : ℝ)) • ball (0 : Euc d) r)
+    {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ N in atTop, minEnergy (latticeOf b) s (κ N).card ≤
+      meanConst (latticeOf b) s * ((κ N).card : ℝ) ^ 2 +
+        (constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d)) + η) *
+          ((κ N).card : ℝ) ^ (1 + s / d) := by
+  obtain ⟨hv, hf⟩ := covolume_mul_volume_ball (latticeOf b) hs hsd hr
+  have h2 := (proposition2 b hs hsd isOpen_ball isBounded_ball hf hv hκ).def hη
+  filter_upwards [h2] with N hN
+  have h1 := minEnergy_le_integral_energy b hs hsd (κ := κ N) (fun w hw ↦ ((hκ N w).1 hw).1)
+  rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _),
+    contEnergy_ball_eq (latticeOf b) hs hsd hr] at hN
+  have h3 := (le_abs_self _).trans hN
+  unfold meanConst
+  linear_combination h1 + h3
 
-/-- The bound of Section 2.1 without the asymptotic formula (2): for every `ε > 0` and every large
-`n`, `ℰ_{s,Λ}(n) ≤ 2π^{d/2} |Λ|⁻¹ / (Γ(s/2) (d - s)) n² + (A_{s,d} |Λ|^{-s/d} + ε) n^{1+s/d}`. -/
-theorem minEnergy_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, minEnergy (latticeOf b) s n ≤ meanConst (latticeOf b) s * (n : ℝ) ^ 2 +
-      (constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d)) + ε) * (n : ℝ) ^ (1 + s / d) := by
-  have hd : 0 < d := by exact_mod_cast hs.trans hsd
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  have : (0 : ℝ) < d := by exact_mod_cast hd
-  set c : ℝ := meanConst (latticeOf b) s with hc
-  set a : ℝ := -(constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d))) with ha
-  set q : ℝ := 1 + s / d
-  have hcov := ZLattice.covolume_pos (latticeOf b)
-  set r : ℝ := (d * (ZLattice.covolume (latticeOf b))⁻¹ / sphereArea d) ^ (1 / (d : ℝ)) with hr
-  have hr0 : 0 < r := ballRadius_pos hd hcov
-  have hv : ZLattice.covolume (latticeOf b) * volume.real (ball (0 : Euc d) r) = 1 :=
-    (mul_comm _ _).trans (proposition3 (latticeOf b) hs hsd hr).1
-  have hf : volume (frontier (ball (0 : Euc d) r)) = 0 := by
-    rw [frontier_ball _ hr0.ne']
-    exact Measure.addHaar_sphere _ _ _
-  obtain ⟨κ, hκ⟩ := exists_frequencies b (isBounded_ball (x := (0 : Euc d)) (r := r))
-  set t : ℕ → ℕ := fun N ↦ (κ N).card
-  have htN : Tendsto (fun N ↦ (t N : ℝ) / N) atTop (𝓝 1) :=
-    tendsto_card_frequencies b hd isOpen_ball isBounded_ball hf hv hκ
-  -- the bound along the numbers of frequencies
-  have hsub : ∀ η > 0, ∀ᶠ N in atTop, minEnergy (latticeOf b) s (t N) ≤
-      c * (t N : ℝ) ^ 2 - (a - η) * (t N : ℝ) ^ q := by
-    intro η hη
-    have h2 := (proposition2 b hs hsd isOpen_ball isBounded_ball hf hv hκ).def hη
-    filter_upwards [h2] with N hN
-    have h1 := minEnergy_le_integral_energy b hs hsd (κ := κ N)
-      (fun w hw ↦ ((hκ N w).1 hw).1)
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)] at hN
-    have h3 := (le_abs_self _).trans hN
-    have h4 : π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
-          (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b)) *
-          contEnergy (dualMeasure (latticeOf b)) (ball 0 r) (d - s) = a := by
-      rw [ha, contEnergy_ball_eq (latticeOf b) hs hsd hr]
-    rw [h4] at h3
-    change minEnergy (latticeOf b) s (t N) ≤ _ at h1
-    change _ - (c * (t N : ℝ) ^ 2 - a * (t N : ℝ) ^ q) ≤ η * (t N : ℝ) ^ q at h3
-    linarith
-  -- choice of the ratio `1 + δ` between the number of frequencies and `n`
-  obtain ⟨δ, hδ, hδa⟩ : ∃ δ : ℝ, 0 < δ ∧ a - ε < (a - ε / 4) * (1 + δ) ^ (q - 2) := by
-    have h1 : Tendsto (fun δ : ℝ ↦ (a - ε / 4) * (1 + δ) ^ (q - 2)) (𝓝 0)
-        (𝓝 ((a - ε / 4) * (1 + 0) ^ (q - 2))) :=
-      ((tendsto_const_nhds.add tendsto_id).rpow_const (Or.inl (by norm_num))).const_mul _
-    rw [add_zero, Real.one_rpow, mul_one] at h1
-    have h2 := (h1.mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))).eventually_const_lt
-      (show a - ε < a - ε / 4 by linarith)
-    obtain ⟨δ, h3, h4⟩ := (h2.and self_mem_nhdsWithin).exists
-    exact ⟨δ, h4, h3⟩
-  set N : ℕ → ℕ := fun n ↦ ⌈(1 + δ) * n⌉₊
-  have hNn : Tendsto (fun n ↦ (N n : ℝ) / n) atTop (𝓝 (1 + δ)) :=
-    (tendsto_nat_ceil_mul_div_atTop (R := ℝ) (by positivity)).comp tendsto_natCast_atTop_atTop
-  have hN : Tendsto N atTop atTop :=
-    tendsto_nat_ceil_atTop.comp
-      (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity : (0 : ℝ) < 1 + δ))
-  have htn : Tendsto (fun n ↦ (t (N n) : ℝ) / n) atTop (𝓝 (1 + δ)) := by
-    have h := (htN.comp hN).mul hNn
-    rw [one_mul] at h
+/-- There is a `δ > 0` with `x (1 + δ)^p < y` if `x < y`. -/
+private theorem exists_pos_mul_rpow_lt {x y : ℝ} (h : x < y) (p : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ x * (1 + δ) ^ p < y := by
+  have h1 : Tendsto (fun δ : ℝ ↦ x * (1 + δ) ^ p) (𝓝 0) (𝓝 (x * (1 + 0) ^ p)) :=
+    ((tendsto_const_nhds.add tendsto_id).rpow_const (Or.inl (by norm_num))).const_mul _
+  rw [add_zero, Real.one_rpow, mul_one] at h1
+  have h2 := (h1.mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))).eventually_lt_const h
+  obtain ⟨δ, h3, h4⟩ := (h2.and self_mem_nhdsWithin).exists
+  exact ⟨δ, h4, h3⟩
+
+/-- If `t_N / N → 1` and `L > 0`, then `t_{⌈L n⌉} / n → L`. -/
+private theorem tendsto_comp_ceil_div {t : ℕ → ℕ}
+    (ht : Tendsto (fun N ↦ (t N : ℝ) / N) atTop (𝓝 1)) {L : ℝ} (hL : 0 < L) :
+    Tendsto (fun n : ℕ ↦ (t ⌈L * n⌉₊ : ℝ) / n) atTop (𝓝 L) := by
+  have hNn : Tendsto (fun n : ℕ ↦ (⌈L * n⌉₊ : ℝ) / n) atTop (𝓝 L) :=
+    (tendsto_nat_ceil_mul_div_atTop (R := ℝ) hL.le).comp tendsto_natCast_atTop_atTop
+  have hN : Tendsto (fun n : ℕ ↦ ⌈L * n⌉₊) atTop atTop :=
+    tendsto_nat_ceil_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hL)
+  have h := (ht.comp hN).mul hNn
+  rw [one_mul] at h
+  refine h.congr' ?_
+  filter_upwards [hN.eventually_gt_atTop 0] with n hn
+  have : (⌈L * n⌉₊ : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  exact div_mul_div_cancel₀ this
+
+/-- If `T_n / n → L > 0`, then `(T_n / n)^p (1 - 1/n) / (1 - 1/T_n) → L^p`. -/
+private theorem tendsto_ratio_rpow_mul {T : ℕ → ℕ} {L : ℝ} (hL : 0 < L)
+    (hT : Tendsto (fun n ↦ (T n : ℝ) / n) atTop (𝓝 L)) (p : ℝ) :
+    Tendsto (fun n : ℕ ↦ ((T n : ℝ) / n) ^ p * ((1 - (n : ℝ)⁻¹) / (1 - (T n : ℝ)⁻¹))) atTop
+      (𝓝 (L ^ p)) := by
+  have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
+  have h2 : Tendsto (fun n ↦ (T n : ℝ)⁻¹) atTop (𝓝 0) := by
+    have h := (hT.inv₀ hL.ne').mul h1
+    rw [mul_zero] at h
     refine h.congr' ?_
-    filter_upwards [hN.eventually_gt_atTop 0] with n hn
-    have : (N n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    simp only [Function.comp_apply]
-    rw [div_mul_div_cancel₀ this]
-  -- the factor `n (n - 1) / (t (t - 1)) · t^q / n^q` tends to `(1 + δ)^(q - 2)`
-  have hlim : Tendsto (fun n : ℕ ↦ (a - ε / 4) *
-        (((t (N n) : ℝ) / n) ^ (q - 2) * ((1 - (n : ℝ)⁻¹) / (1 - (t (N n) : ℝ)⁻¹)))) atTop
-      (𝓝 ((a - ε / 4) * (1 + δ) ^ (q - 2))) := by
-    have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-    have h2 : Tendsto (fun n ↦ (t (N n) : ℝ)⁻¹) atTop (𝓝 0) := by
-      have h := (htn.inv₀ (by positivity)).mul h1
-      rw [mul_zero] at h
-      refine h.congr' ?_
-      filter_upwards [eventually_gt_atTop 0] with n hn
-      have : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-      field_simp
-    have h3 := (h1.const_sub 1).div (h2.const_sub 1) (by norm_num)
-    rw [sub_zero, div_one] at h3
-    have h4 := (htn.rpow_const (p := q - 2) (Or.inl (by positivity))).mul h3
-    rw [mul_one] at h4
-    exact h4.const_mul _
-  have hge : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ t (N n) := by
-    filter_upwards [htn.eventually_const_lt (show (1 : ℝ) < 1 + δ by linarith),
-      eventually_gt_atTop 0] with n h hn
-    have : (0 : ℝ) < n := by exact_mod_cast hn
-    exact ((one_lt_div this).1 h).le
-  have : Tendsto (fun n ↦ t (N n)) atTop atTop := by
-    refine tendsto_atTop_mono' atTop ?_ tendsto_id
-    filter_upwards [hge] with n hn
-    exact_mod_cast hn
-  filter_upwards [hN.eventually (hsub (ε / 4) (by positivity)), hge,
-    hlim.eventually_const_lt hδa, eventually_ge_atTop 2] with n h1 h2 h3 h4
-  set T : ℕ := t (N n)
-  have hnT : n ≤ T := by exact_mod_cast h2
-  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast h4
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+    field_simp
+  have h3 := (h1.const_sub 1).div (h2.const_sub 1) (by norm_num)
+  rw [sub_zero, div_one] at h3
+  have h4 := (hT.rpow_const (p := p) (Or.inl hL.ne')).mul h3
+  rwa [mul_one] at h4
+
+/-- The bound for `n` points that follows from a bound for `T ≥ n` points and the monotonicity of
+`ℰ(n) / (n (n - 1))`. -/
+private theorem le_of_div_mul_sub_one_le {n T : ℕ} (hn : 2 ≤ n) (hnT : n ≤ T) {c K q x y : ℝ}
+    (hc : 0 ≤ c) (hmono : x / (n * (n - 1)) ≤ y / (T * (T - 1)))
+    (hy : y ≤ c * (T : ℝ) ^ 2 + K * (T : ℝ) ^ q) :
+    x ≤ c * (n : ℝ) ^ 2 +
+      K * ((n : ℝ) ^ q * (((T : ℝ) / n) ^ (q - 2) * ((1 - (n : ℝ)⁻¹) / (1 - (T : ℝ)⁻¹)))) := by
+  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hnT' : (n : ℝ) ≤ T := by exact_mod_cast hnT
   have hn0 : (0 : ℝ) < n := by linarith
   have hn1 : (0 : ℝ) < n - 1 := by linarith
   have hT0 : (0 : ℝ) < T := by linarith
   have hT1 : (0 : ℝ) < T - 1 := by linarith
-  have hmono := minEnergy_div_mono (latticeOf b) hd hs h4 hnT
   rw [div_le_iff₀ (mul_pos hn0 hn1)] at hmono
   set ρ : ℝ := n * (n - 1) / (T * (T - 1)) with hρ
   have hρ0 : 0 ≤ ρ := div_nonneg (mul_nonneg hn0.le hn1.le) (mul_nonneg hT0.le hT1.le)
-  have h5 : minEnergy (latticeOf b) s n ≤ ρ * (c * (T : ℝ) ^ 2 - (a - ε / 4) * (T : ℝ) ^ q) := by
-    calc minEnergy (latticeOf b) s n
-        ≤ minEnergy (latticeOf b) s T / (T * (T - 1)) * (n * (n - 1)) := hmono
-      _ = ρ * minEnergy (latticeOf b) s T := by
+  have h5 : x ≤ ρ * (c * (T : ℝ) ^ 2 + K * (T : ℝ) ^ q) :=
+    calc x ≤ y / (T * (T - 1)) * (n * (n - 1)) := hmono
+      _ = ρ * y := by
         rw [hρ]
         ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left h1 hρ0
-  have hc0 : 0 ≤ c := by
-    have := Real.Gamma_pos_of_pos (half_pos hs)
-    have := sub_pos.2 hsd
-    have := Real.pi_pos
-    rw [hc, meanConst]
-    positivity
+      _ ≤ _ := mul_le_mul_of_nonneg_left hy hρ0
   have h6 : ρ * (c * (T : ℝ) ^ 2) ≤ c * (n : ℝ) ^ 2 := by
     have h : ρ * (T : ℝ) ^ 2 ≤ (n : ℝ) ^ 2 := by
       have e : ρ * (T : ℝ) ^ 2 = n * ((n - 1) * T) / (T - 1) := by
@@ -579,20 +560,59 @@ theorem minEnergy_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : 
       rw [e, div_le_iff₀ hT1, sq, mul_assoc]
       exact mul_le_mul_of_nonneg_left (by nlinarith) hn0.le
     calc ρ * (c * (T : ℝ) ^ 2) = c * (ρ * (T : ℝ) ^ 2) := by ring
-      _ ≤ c * (n : ℝ) ^ 2 := mul_le_mul_of_nonneg_left h hc0
+      _ ≤ c * (n : ℝ) ^ 2 := mul_le_mul_of_nonneg_left h hc
   have h7 : ρ * (T : ℝ) ^ q =
       (n : ℝ) ^ q * (((T : ℝ) / n) ^ (q - 2) * ((1 - (n : ℝ)⁻¹) / (1 - (T : ℝ)⁻¹))) := by
     rw [Real.div_rpow hT0.le hn0.le, Real.rpow_sub hT0, Real.rpow_sub hn0, Real.rpow_two,
       Real.rpow_two, hρ]
     have : (n : ℝ) ^ q ≠ 0 := (Real.rpow_pos_of_pos hn0 _).ne'
     field_simp
-  have h8 : (a - ε) * (n : ℝ) ^ q ≤ (a - ε / 4) * (ρ * (T : ℝ) ^ q) := by
-    rw [h7, mul_left_comm, mul_comm (a - ε)]
-    exact mul_le_mul_of_nonneg_left h3.le (Real.rpow_nonneg hn0.le _)
-  have e : constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d)) = -a := by
-    rw [ha, neg_neg]
-  rw [e]
-  linear_combination h5 + h6 + h8
+  rw [← h7]
+  linear_combination h5 + h6
+
+/-- The bound of Section 2.1 without the asymptotic formula (2): for every `ε > 0` and every large
+`n`, `ℰ_{s,Λ}(n) ≤ 2π^{d/2} |Λ|⁻¹ / (Γ(s/2) (d - s)) n² + (A_{s,d} |Λ|^{-s/d} + ε) n^{1+s/d}`. -/
+theorem minEnergy_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, minEnergy (latticeOf b) s n ≤ meanConst (latticeOf b) s * (n : ℝ) ^ 2 +
+      (constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d)) + ε) * (n : ℝ) ^ (1 + s / d) := by
+  have hd : 0 < d := by exact_mod_cast hs.trans hsd
+  set c : ℝ := meanConst (latticeOf b) s with hc
+  set K : ℝ := constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d))
+  set q : ℝ := 1 + s / d
+  set r : ℝ := (d * (ZLattice.covolume (latticeOf b))⁻¹ / sphereArea d) ^ (1 / (d : ℝ)) with hr
+  obtain ⟨hv, hf⟩ := covolume_mul_volume_ball (latticeOf b) hs hsd hr
+  obtain ⟨κ, hκ⟩ := exists_frequencies b (isBounded_ball (x := (0 : Euc d)) (r := r))
+  -- choice of the ratio `1 + δ` between the number of frequencies and `n`
+  obtain ⟨δ, hδ, hδK⟩ := exists_pos_mul_rpow_lt (show K + ε / 4 < K + ε by linarith) (q - 2)
+  set N : ℕ → ℕ := fun n ↦ ⌈(1 + δ) * n⌉₊
+  set T : ℕ → ℕ := fun n ↦ (κ (N n)).card
+  have hL : (0 : ℝ) < 1 + δ := by positivity
+  have hN : Tendsto N atTop atTop :=
+    tendsto_nat_ceil_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hL)
+  have htn : Tendsto (fun n ↦ (T n : ℝ) / n) atTop (𝓝 (1 + δ)) :=
+    tendsto_comp_ceil_div (t := fun N ↦ (κ N).card)
+      (tendsto_card_frequencies b hd isOpen_ball isBounded_ball hf hv hκ) hL
+  have hlim := (tendsto_ratio_rpow_mul hL htn (q - 2)).const_mul (K + ε / 4)
+  have hge : ∀ᶠ n : ℕ in atTop, n ≤ T n := by
+    filter_upwards [htn.eventually_const_lt (show (1 : ℝ) < 1 + δ by linarith),
+      eventually_gt_atTop 0] with n h hn
+    have : (0 : ℝ) < n := by exact_mod_cast hn
+    exact_mod_cast ((one_lt_div this).1 h).le
+  have hc0 : 0 ≤ c := by
+    have := Real.Gamma_pos_of_pos (half_pos hs)
+    have := sub_pos.2 hsd
+    have := Real.pi_pos
+    have := ZLattice.covolume_pos (latticeOf b)
+    rw [hc, meanConst]
+    positivity
+  filter_upwards [hN.eventually
+      (eventually_minEnergy_card_le b hs hsd hr hκ (show 0 < ε / 4 by positivity)),
+    hge, hlim.eventually_lt_const hδK, eventually_ge_atTop 2] with n h1 h2 h3 h4
+  have h5 := le_of_div_mul_sub_one_le h4 h2 hc0 (minEnergy_div_mono (latticeOf b) hd hs h4 h2) h1
+  rw [mul_left_comm] at h5
+  have h6 := mul_le_mul_of_nonneg_left h3.le (Real.rpow_nonneg (Nat.cast_nonneg (α := ℝ) n) q)
+  linear_combination h5 + h6
 
 /-- The bound of Hardin, Saff, Simanek and Su in Section 1.3: `C_{s,d} ≤ ζ_Λ(s)` if `|Λ| = 1`. -/
 theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
@@ -648,7 +668,7 @@ theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 <
 /-- Section 1.3: `C_{s,d} < 0`. -/
 theorem secondOrderTerm_neg (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {C : ℝ}
     (hC : HasSecondOrderTerm (latticeOf b) s C) : C < 0 :=
-  (secondOrderTerm_le_constA b hs hsd hC).trans_lt (constA_neg_aux hs hsd)
+  (secondOrderTerm_le_constA b hs hsd hC).trans_lt (constA_neg hs hsd)
 
 /-! ### Remark 2 -/
 
@@ -678,12 +698,9 @@ theorem constA_zero (hd : 0 < d) : constA d 0 = -1 := by
 theorem tendsto_sub_mul_constA (hd : 0 < d) :
     Tendsto (fun s : ℝ ↦ (s - d) * constA d s) (𝓝[≠] (d : ℝ)) (𝓝 (sphereArea d)) := by
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   have hπ := Real.pi_pos
   have : 0 < Real.Gamma ((d : ℝ) / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
-  have hω : 0 < sphereArea d := by
-    unfold sphereArea
-    positivity
+  have hω : 0 < sphereArea d := sphereArea_pos hd
   set B : ℝ := 2 * π * (d / sphereArea d) ^ (1 / (d : ℝ)) with hB
   have hB0 : 0 < B := by
     have := Real.rpow_pos_of_pos (div_pos hd' hω) (1 / (d : ℝ))
@@ -736,9 +753,5 @@ theorem tendsto_sub_mul_constA (hd : 0 < d) :
   have h1 : ((d : ℝ) - s) / 2 ≠ 0 := div_ne_zero (sub_ne_zero.2 hs.symm) two_ne_zero
   simp only [hg, constA, ← hB, Real.Gamma_add_one h1]
   ring
-
-/-- `A_{s,d} < 0` for `0 < s < d`. -/
-theorem constA_neg (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
-  exact constA_neg_aux hs hsd
 
 end PeriodicRiesz

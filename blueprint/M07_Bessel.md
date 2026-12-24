@@ -28,3 +28,9 @@ The paper takes the integral from tables; this proof (Neumann + Weber) is ours.
 * `proposition3`. `|D||Λ| = 1`: `volume_ball_rearrangement` with `V = |Λ|⁻¹`. With `q = d - s`: `fourierConst d s·fourierConst d (d-s) = 1`, so by the first lemma with `d - s` in place of `s`,
   `fourierConst d s ∫∫_{D×D}|x-y|^{s-d} = ∫|𝓕𝟙_D|²|ξ|^{-s}dξ = r^d∫J_{d/2}(2πr|ξ|)²|ξ|^{-d-s}dξ = r^dω_{d-1}∫_0^∞J_{d/2}(2πrρ)²ρ^{-1-s}dρ = r^dω_{d-1}(2πr)^s∫_0^∞J_{d/2}(t)²t^{-1-s}dt` (polar coordinates: `integral_fun_norm_addHaar`).
   `contEnergy = |Λ|²∫∫`, `r^d = d/(|Λ|ω_{d-1})`: the left side of the proposition is `|Λ|^{2-(1-s/d)}·(d/|Λ|)·(2π)^s(d/ω_{d-1})^{s/d}|Λ|^{-s/d}∫ = d(2π(d/ω_{d-1})^{1/d})^s∫`.
+
+## Implementation notes (BallEnergy)
+* `integral_norm_sub_rpow_eq_fourier`: `|𝓕h(ξ)|²` is written as a double integral over `K × K` and Fubini is applied to Bochner integrals (`lintegral_exp_neg_sq_eq_fourier`); Tonelli is used for the integrals in `t` (`lintegral_norm_sub_rpow_eq_fourier`).
+  The Gaussian identity comes from `fourier_gaussian_innerProductSpace`.
+* `fourier_indicator_ball`: the antiderivative is `a^{ν-1} ρ^d besselJEntire ν (a²ρ²)` and its derivative follows from `besselJEntire_eq_mul_sub_mul` (`hasDerivAt_pow_mul_besselJEntire`, `integral_besselJ_mul_rpow_half`).
+* New public lemmas: `sphereArea_pos`, `fourierConst_pos`, `contEnergy_dualMeasure`.
