@@ -1,0 +1,72 @@
+Resolving dependencies
+Building PeriodicRieszChallenge
+⚠ [18399/18401] Replayed PeriodicRieszChallenge
+warning: PeriodicRieszChallenge.lean:300:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:306:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:312:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:322:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:330:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:363:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:369:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:374:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:382:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:389:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:423:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:428:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:434:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:439:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:444:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:475:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:509:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:514:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:544:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:573:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:581:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:591:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:602:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:614:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:621:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:631:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:662:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:668:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:676:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:687:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:726:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:732:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:738:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:743:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:748:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:756:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:762:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:792:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:797:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:802:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:806:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:815:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:848:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:856:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:862:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:868:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:896:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:905:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:937:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:947:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:956:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:991:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:998:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1005:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1009:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1015:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1026:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1033:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1040:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1045:8: declaration uses `sorry`
+warning: PeriodicRieszChallenge.lean:1049:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PeriodicRiesz.isProbabilityMeasure_dppMeasure, PeriodicRiesz.ae_injective_dppMeasure, PeriodicRiesz.lintegral_prod_card_dppMeasure, PeriodicRiesz.proposition1, PeriodicRiesz.proposition1_real, PeriodicRiesz.covolume_latticeOf, PeriodicRiesz.mem_dualLattice_latticeOf, PeriodicRiesz.integral_exp_mul_conj_exp_torusMeasure, PeriodicRiesz.laplacian_exp_add, PeriodicRiesz.isProjectionKernel_latticeKernel, PeriodicRiesz.summable_norm_epsteinHurwitz, PeriodicRiesz.not_summable_norm_rpow, PeriodicRiesz.summable_norm_nearTerm, PeriodicRiesz.summable_norm_farTerm, PeriodicRiesz.differentiable_periodicRiesz, PeriodicRiesz.periodicRiesz_eq_epsteinHurwitz_add, PeriodicRiesz.periodicRiesz_im, PeriodicRiesz.tendsto_periodicRiesz_nhdsWithin, PeriodicRiesz.integral_integral_periodicRiesz_sub, PeriodicRiesz.epsteinZeta_eq_tsum, PeriodicRiesz.differentiableOn_epsteinZeta, PeriodicRiesz.epsteinZeta_zero, PeriodicRiesz.tendsto_sub_mul_epsteinZeta, PeriodicRiesz.epsteinZeta_pos_of_short_vector, PeriodicRiesz.integrable_energy_dppMeasure, PeriodicRiesz.integral_energy_dppMeasure, PeriodicRiesz.integral_energy_dppMeasure_eq_sub, PeriodicRiesz.theorem1, PeriodicRiesz.integral_energy_uniform, PeriodicRiesz.integral_energy_dppMeasure_le_uniform, PeriodicRiesz.sum_pair_maximal_iff, PeriodicRiesz.latticeKernel_cubeFrequencies, PeriodicRiesz.card_cubeFrequencies, PeriodicRiesz.mem_sphereFrequencies, PeriodicRiesz.card_sphereFrequencies_two_four, PeriodicRiesz.mem_span_exp_iff, PeriodicRiesz.linearIndependent_exp, PeriodicRiesz.finrank_span_exp, PeriodicRiesz.dualMeasure_fundamentalDomain, PeriodicRiesz.exists_frequencies, PeriodicRiesz.tendsto_card_frequencies, PeriodicRiesz.proposition2, PeriodicRiesz.theorem2, PeriodicRiesz.rearrangement_indicator_one, PeriodicRiesz.volume_ball_rearrangement, PeriodicRiesz.contEnergy_le_ball, PeriodicRiesz.integral_realBesselJ_sq, PeriodicRiesz.integral_realBesselJ_sq_eq_hypergeometric, PeriodicRiesz.integral_norm_sub_rpow_eq_fourier, PeriodicRiesz.fourier_indicator_ball, PeriodicRiesz.proposition3, PeriodicRiesz.bddBelow_energy, PeriodicRiesz.minEnergy_le_integral_energy, PeriodicRiesz.secondOrderTerm_le_contEnergy, PeriodicRiesz.secondOrderTerm_le_constA, PeriodicRiesz.minEnergy_le_constA, PeriodicRiesz.secondOrderTerm_le_epsteinZeta, PeriodicRiesz.secondOrderTerm_neg, PeriodicRiesz.constA_zero, PeriodicRiesz.tendsto_sub_mul_constA, PeriodicRiesz.constA_neg, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PeriodicRieszChallenge
+Building PeriodicRieszSolution
+Build completed successfully (21954 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PeriodicRiesz.isProbabilityMeasure_dppMeasure, PeriodicRiesz.ae_injective_dppMeasure, PeriodicRiesz.lintegral_prod_card_dppMeasure, PeriodicRiesz.proposition1, PeriodicRiesz.proposition1_real, PeriodicRiesz.covolume_latticeOf, PeriodicRiesz.mem_dualLattice_latticeOf, PeriodicRiesz.integral_exp_mul_conj_exp_torusMeasure, PeriodicRiesz.laplacian_exp_add, PeriodicRiesz.isProjectionKernel_latticeKernel, PeriodicRiesz.summable_norm_epsteinHurwitz, PeriodicRiesz.not_summable_norm_rpow, PeriodicRiesz.summable_norm_nearTerm, PeriodicRiesz.summable_norm_farTerm, PeriodicRiesz.differentiable_periodicRiesz, PeriodicRiesz.periodicRiesz_eq_epsteinHurwitz_add, PeriodicRiesz.periodicRiesz_im, PeriodicRiesz.tendsto_periodicRiesz_nhdsWithin, PeriodicRiesz.integral_integral_periodicRiesz_sub, PeriodicRiesz.epsteinZeta_eq_tsum, PeriodicRiesz.differentiableOn_epsteinZeta, PeriodicRiesz.epsteinZeta_zero, PeriodicRiesz.tendsto_sub_mul_epsteinZeta, PeriodicRiesz.epsteinZeta_pos_of_short_vector, PeriodicRiesz.integrable_energy_dppMeasure, PeriodicRiesz.integral_energy_dppMeasure, PeriodicRiesz.integral_energy_dppMeasure_eq_sub, PeriodicRiesz.theorem1, PeriodicRiesz.integral_energy_uniform, PeriodicRiesz.integral_energy_dppMeasure_le_uniform, PeriodicRiesz.sum_pair_maximal_iff, PeriodicRiesz.latticeKernel_cubeFrequencies, PeriodicRiesz.card_cubeFrequencies, PeriodicRiesz.mem_sphereFrequencies, PeriodicRiesz.card_sphereFrequencies_two_four, PeriodicRiesz.mem_span_exp_iff, PeriodicRiesz.linearIndependent_exp, PeriodicRiesz.finrank_span_exp, PeriodicRiesz.dualMeasure_fundamentalDomain, PeriodicRiesz.exists_frequencies, PeriodicRiesz.tendsto_card_frequencies, PeriodicRiesz.proposition2, PeriodicRiesz.theorem2, PeriodicRiesz.rearrangement_indicator_one, PeriodicRiesz.volume_ball_rearrangement, PeriodicRiesz.contEnergy_le_ball, PeriodicRiesz.integral_realBesselJ_sq, PeriodicRiesz.integral_realBesselJ_sq_eq_hypergeometric, PeriodicRiesz.integral_norm_sub_rpow_eq_fourier, PeriodicRiesz.fourier_indicator_ball, PeriodicRiesz.proposition3, PeriodicRiesz.bddBelow_energy, PeriodicRiesz.minEnergy_le_integral_energy, PeriodicRiesz.secondOrderTerm_le_contEnergy, PeriodicRiesz.secondOrderTerm_le_constA, PeriodicRiesz.minEnergy_le_constA, PeriodicRiesz.secondOrderTerm_le_epsteinZeta, PeriodicRiesz.secondOrderTerm_neg, PeriodicRiesz.constA_zero, PeriodicRiesz.tendsto_sub_mul_constA, PeriodicRiesz.constA_neg, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PeriodicRieszSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
