@@ -6,12 +6,15 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PeriodicRiesz.Defs
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Projection kernels with finite trace
 
 A projection kernel `K` with trace `n` is `K(x, y) = ∑_{i < n} φ_i(x) conj φ_i(y)` for an
 orthonormal system `φ_1, …, φ_n`; in particular a finite trace is an integer.
+This is the form of the kernels of Definition 1 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy
+of some determinantal processes on flat tori*.
 
 ## Implementation notes
 
@@ -102,15 +105,6 @@ private theorem integral_mul_star_eq_inner (f g : Lp ℂ 2 μ) :
   rw [L2.inner_def]
   rfl
 
-private theorem integral_norm_sq_eq (f : Lp ℂ 2 μ) : ∫ x, ‖f x‖ ^ 2 ∂μ = ‖f‖ ^ 2 := by
-  have h : ∫ x, f x * star (f x) ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : ℂ) := by
-    rw [← integral_complex_ofReal]
-    exact integral_congr_ae (.of_forall fun x ↦ by simp [Complex.mul_conj'])
-  rw [integral_mul_star_eq_inner, inner_self_eq_norm_sq_to_K] at h
-  refine Complex.ofReal_injective ?_
-  rw [Complex.ofReal_pow]
-  exact h.symm
-
 /-- An orthonormal system of the span `H` has at most `n` elements. -/
 private theorem IsProjectionKernel.card_le_of_orthonormal (hK : IsProjectionKernel μ K)
     (hn : HasTrace μ K n) {m : ℕ} {e : Fin m → Lp ℂ 2 μ} (he : Orthonormal ℂ e)
@@ -124,7 +118,7 @@ private theorem IsProjectionKernel.card_le_of_orthonormal (hK : IsProjectionKern
       refine integral_congr_ae ?_
       filter_upwards [hK.coeFn_ae_eq_inner (hmem i)] with x hx
       rw [hx]
-    rw [h, integral_norm_sq_eq, he.1 i, one_pow]
+    rw [h, Lp.integral_norm_sq_eq_norm_sq, he.1 i, one_pow]
   have hbessel (x : X) : ∑ i, ‖inner ℂ (hK.kvec x) (e i)‖ ^ 2 ≤ (K x x).re := by
     rw [← hK.norm_kvec_sq x]
     simp_rw [norm_inner_symm (hK.kvec x)]
@@ -215,11 +209,6 @@ theorem IsProjectionKernel.exists_orthonormal (hK : IsProjectionKernel μ K)
     have h := (isProjectionKernel_of_orthonormal hm hφ ho).2.2
     simp only [← hker] at h
     exact_mod_cast h.symm.trans hn.2
-  have key : ∃ ψ : Fin (Module.finrank ℂ hK.range) → X → ℂ, (∀ i, Measurable (ψ i)) ∧
-      (∀ i, MemLp (ψ i) 2 μ) ∧
-      (∀ i j, ∫ x, ψ i x * star (ψ j x) ∂μ = if i = j then 1 else 0) ∧
-      ∀ x y, K x y = ∑ i, ψ i x * star (ψ i y) := ⟨φ, hm, hφ, ho, hker⟩
-  rw [hcard] at key
-  exact key
+  exact hcard ▸ ⟨φ, hm, hφ, ho, hker⟩
 
 end PeriodicRiesz

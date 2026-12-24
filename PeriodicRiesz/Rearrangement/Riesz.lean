@@ -530,14 +530,20 @@ theorem rearrangement_indicator_one {D : Set (Euc d)} {r : ℝ}
     Measure.setOf_addHaar_ball_norm_lt_addHaar_ball volume r]
   rfl
 
+/-- The area `ω_{d-1}` of the unit sphere of `ℝ^d` is positive for `d > 0`. -/
+theorem sphereArea_pos (hd : 0 < d) : 0 < sphereArea d := by
+  have : (0 : ℝ) < d := by exact_mod_cast hd
+  have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
+  have := Real.pi_pos
+  unfold sphereArea
+  positivity
+
 /-- The radius of the ball `D^*`: `|B(0, r)| = |D|` for `r = (d |D| / ω_{d-1})^{1/d}`. -/
 theorem volume_ball_rearrangement (hd : 0 < d) {V : ℝ} (hV : 0 ≤ V) :
     volume (ball (0 : Euc d) ((d * V / sphereArea d) ^ (1 / (d : ℝ)))) = ENNReal.ofReal V := by
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hd.ne'
-  have hG : 0 < Real.Gamma ((d : ℝ) / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
-  have hω : 0 < sphereArea d :=
-    mul_pos (Nat.cast_pos.2 hd) (div_pos (by positivity) hG)
+  have hω : 0 < sphereArea d := sphereArea_pos hd
   have hx : 0 ≤ d * V / sphereArea d := div_nonneg (mul_nonneg (Nat.cast_nonneg d) hV) hω.le
   have hsqrt : √π ^ d = π ^ ((d : ℝ) / 2) := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul Real.pi_pos.le]

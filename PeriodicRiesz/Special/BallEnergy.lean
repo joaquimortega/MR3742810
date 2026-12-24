@@ -38,14 +38,6 @@ namespace PeriodicRiesz
 
 variable {d : ℕ}
 
-/-- The area `ω_{d-1}` of the unit sphere of `ℝ^d` is positive for `d > 0`. -/
-theorem sphereArea_pos (hd : 0 < d) : 0 < sphereArea d := by
-  have : (0 : ℝ) < d := by exact_mod_cast hd
-  have := Real.Gamma_pos_of_pos (show (0 : ℝ) < (d : ℝ) / 2 + 1 by positivity)
-  have := Real.pi_pos
-  unfold sphereArea
-  positivity
-
 /-- The constant in the Fourier transform of `|x|^{-s}` is positive for `0 < s < d`. -/
 theorem fourierConst_pos {s : ℝ} (hs : 0 < s) (hsd : s < d) : 0 < fourierConst d s := by
   have := Real.Gamma_pos_of_pos (half_pos (sub_pos.2 hsd))
@@ -53,15 +45,6 @@ theorem fourierConst_pos {s : ℝ} (hs : 0 < s) (hsd : s < d) : 0 < fourierConst
   have := Real.pi_pos
   unfold fourierConst
   positivity
-
-/-- The energy for the measure `ν = |Λ| dx` is `|Λ|²` times the energy for the Lebesgue measure. -/
-theorem contEnergy_dualMeasure (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
-    (D : Set (Euc d)) (t : ℝ) :
-    contEnergy (dualMeasure Λ) D t =
-      ZLattice.covolume Λ ^ 2 * ∫ x in D, ∫ y in D, ‖x - y‖ ^ (-t) := by
-  simp only [contEnergy, dualMeasure, Measure.restrict_smul, integral_smul_measure, smul_eq_mul,
-    integral_const_mul, ENNReal.toReal_ofReal (ZLattice.covolume_pos Λ).le]
-  ring
 
 /-- `∫_0^∞ e^{-r² t} t^{s/2-1} / Γ(s/2) dt = r^{-s}` for `r > 0`, as a Lebesgue integral. -/
 private theorem lintegral_exp_neg_mul_rpow_div_Gamma {r s : ℝ} (hr : 0 < r) (hs : 0 < s) :

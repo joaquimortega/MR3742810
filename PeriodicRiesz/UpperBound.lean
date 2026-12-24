@@ -675,10 +675,8 @@ theorem secondOrderTerm_neg (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : 
 /-- `A_{0,d} = -1`. -/
 theorem constA_zero (hd : 0 < d) : constA d 0 = -1 := by
   have : (0 : ℝ) < d := by exact_mod_cast hd
-  have h1 := Real.Gamma_mul_Gamma_add_half (((d : ℝ) + 1) / 2)
-  rw [show ((d : ℝ) + 1) / 2 + 1 / 2 = (d : ℝ) / 2 + 1 by ring,
-    show 2 * (((d : ℝ) + 1) / 2) = (d : ℝ) + 1 by ring,
-    show 1 - ((d : ℝ) + 1) = -(d : ℝ) by ring, Real.rpow_neg zero_le_two, Real.rpow_natCast] at h1
+  have h1 := Gamma_half_mul_Gamma_half_add_one d
+  rw [← Real.Gamma_nat_eq_factorial] at h1
   have h2 : Real.Gamma ((d : ℝ) / 2 + 1) = (d : ℝ) / 2 * Real.Gamma ((d : ℝ) / 2) :=
     Real.Gamma_add_one (by positivity)
   have : Real.Gamma (((d : ℝ) + 1) / 2) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'

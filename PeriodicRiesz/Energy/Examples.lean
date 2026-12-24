@@ -7,19 +7,21 @@ module
 
 public import PeriodicRiesz.Potential.Lattice
 public import TauCeti.Analysis.Fourier.Torus.Projection
+import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.Periodic
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
 # The examples of Section 1.2.2
 
-The lattice `ℤ^d`: the kernel of a cube of frequencies is a product of Dirichlet kernels, and the
-characters with frequencies on a sphere span an eigenspace of the Laplacian.
+Section 1.2.2 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some determinantal processes
+on flat tori*, for the lattice `ℤ^d`: the kernel of a cube of frequencies is a product of Dirichlet
+kernels, and the characters with frequencies on a sphere span an eigenspace of the Laplacian.
 
 ## Implementation notes
 
-NOTEBOOK: Section 1.2.2 of the paper prints the Dirichlet kernel `sin((N + 1/2)x) / sin(x/2)`, which
-is the one for the period `2π`; for the torus `ℝ^d / ℤ^d` it is `sin((2N + 1)πx) / sin(πx)`.
+The Dirichlet kernel is `sin((2N + 1)πx) / sin(πx)`; see item 1.5 of `NOTEBOOK.md`.
 
 The inclusion of the eigenspace in the span of the characters is proved with the Fourier
 coefficients: integration by parts on the torus gives `(|n|² - N) c_n = 0`, and a continuous
@@ -57,10 +59,13 @@ theorem dualLattice_stdBasis : dualLattice (latticeOf (stdBasis d)) = latticeOf 
   rw [dualLattice_eq_dual, latticeOf, stdBasis, OrthonormalBasis.coe_toBasis]
   exact ZLattice.dual_span_orthonormalBasis _
 
+/-- Different integer coordinates give different vectors. -/
+theorem intVec_injective : Function.Injective (intVec (d := d)) := fun m n h ↦
+  funext fun i ↦ by simpa [intVec] using congrArg (fun x : Euc d ↦ x i) h
+
 /-- The frequencies `λ ∈ ℤ^d` with `‖λ‖_∞ ≤ N`. -/
 @[expose] noncomputable def cubeFrequencies (d N : ℕ) : Finset (Euc d) :=
-  (Finset.Icc (fun _ : Fin d ↦ -(N : ℤ)) fun _ ↦ (N : ℤ)).map
-    ⟨intVec, fun m n h ↦ funext fun i ↦ by simpa [intVec] using congrArg (fun x : Euc d ↦ x i) h⟩
+  (Finset.Icc (fun _ : Fin d ↦ -(N : ℤ)) fun _ ↦ (N : ℤ)).map ⟨intVec, intVec_injective⟩
 
 /-- The process with the frequencies of the cube has `(2N + 1)^d` points. -/
 theorem card_cubeFrequencies (N : ℕ) : (cubeFrequencies d N).card = (2 * N + 1) ^ d := by
@@ -155,17 +160,14 @@ private theorem contDiff_character (w : Euc d) {k : WithTop ℕ∞} : ContDiff �
   (contDiff_const.mul
     (Complex.ofRealCLM.contDiff.comp (contDiff_id.inner ℝ contDiff_const))).cexp
 
+private theorem intVec_mem_dualLattice (m : Fin d → ℤ) :
+    intVec m ∈ dualLattice (latticeOf (stdBasis d)) := by
+  rw [dualLattice_stdBasis, mem_latticeOf_stdBasis]
+  exact ⟨m, rfl⟩
+
 private theorem character_periodic (m : Fin d → ℤ) :
-    ∀ v ∈ latticeOf (stdBasis d), ∀ x, character (intVec m) (x + v) = character (intVec m) x := by
-  intro v hv x
-  have hm : intVec m ∈ dualLattice (latticeOf (stdBasis d)) := by
-    rw [dualLattice_stdBasis, mem_latticeOf_stdBasis]
-    exact ⟨m, rfl⟩
-  obtain ⟨k, hk⟩ := hm v hv
-  rw [real_inner_comm] at hk
-  simp only [character, inner_add_left, hk, Complex.ofReal_add, Complex.ofReal_intCast, mul_add,
-    Complex.exp_add]
-  rw [mul_comm _ (k : ℂ), Complex.exp_int_mul_two_pi_mul_I, mul_one]
+    ∀ v ∈ latticeOf (stdBasis d), ∀ x, character (intVec m) (x + v) = character (intVec m) x :=
+  fun _ hv x ↦ exp_two_pi_I_inner_add_of_mem_dualLattice hv (intVec_mem_dualLattice m) x
 
 private theorem intVec_neg (m : Fin d → ℤ) : intVec (-m) = -intVec m := by
   ext i
@@ -175,15 +177,9 @@ private theorem latticePoint_eq_intVec (m : Fin d → ℤ) : TauCeti.latticePoin
   ext i
   simp [intVec]
 
-private theorem intVec_injective : Function.Injective (intVec (d := d)) := fun m n h ↦
-  funext fun i ↦ by simpa [intVec] using congrArg (fun x : Euc d ↦ x i) h
-
 private theorem integral_character_mul_character_neg (n m : Fin d → ℤ) :
     ∫ u, character (intVec n) u * character (-intVec m) u ∂torusMeasure (stdBasis d) =
       if n = m then 1 else 0 := by
-  have hmem : ∀ k : Fin d → ℤ, intVec k ∈ dualLattice (latticeOf (stdBasis d)) := fun k ↦ by
-    rw [dualLattice_stdBasis, mem_latticeOf_stdBasis]
-    exact ⟨k, rfl⟩
   have h : ∀ u : Euc d, character (-intVec m) u =
       star (Complex.exp (2 * π * Complex.I * (inner ℝ u (intVec m) : ℝ))) := by
     intro u
@@ -191,7 +187,8 @@ private theorem integral_character_mul_character_neg (n m : Fin d → ℤ) :
     simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat, Complex.ofReal_neg,
       mul_neg, neg_mul]
   simp only [h]
-  exact (integral_exp_mul_conj_exp_torusMeasure (stdBasis d) (hmem n) (hmem m)).trans
+  exact (integral_exp_mul_conj_exp_torusMeasure (stdBasis d) (intVec_mem_dualLattice n)
+      (intVec_mem_dualLattice m)).trans
     (if_congr intVec_injective.eq_iff rfl rfl)
 
 private theorem integrable_torusMeasure_of_continuous {f : Euc d → ℂ} (hf : Continuous f) :
@@ -278,64 +275,29 @@ private theorem eq_zero_of_integral_mul_character {g : Euc d → ℂ} (hg : Cont
     (h0 : ∀ m : Fin d → ℤ,
       ∫ u, g u * character (-intVec m) u ∂torusMeasure (stdBasis d) = 0) :
     g = 0 := by
-  set G : UnitAddTorus (Fin d) → ℂ := fun t ↦ g (UnitAddTorus.toEuclideanSpaceIoc t) with hG
-  have hGg : ∀ y, G (TauCeti.UnitAddTorus.proj y) = g y := by
-    intro y
-    obtain ⟨n, hn⟩ := TauCeti.UnitAddTorus.proj_eq_proj_iff.1
-      (UnitAddTorus.proj_toEuclideanSpaceIoc (TauCeti.UnitAddTorus.proj y))
-    have hmem : TauCeti.latticePoint n ∈ latticeOf (stdBasis d) :=
-      mem_latticeOf_stdBasis.2 ⟨n, latticePoint_eq_intVec n⟩
-    have := hper _ hmem y
-    rwa [hn, add_sub_cancel] at this
-  have hGc : Continuous G := by
-    refine TauCeti.UnitAddTorus.isOpenQuotientMap_coe.isQuotientMap.continuous_iff.2 ?_
-    have : (G ∘ fun (x : Fin d → ℝ) i ↦ (x i : UnitAddCircle)) = g ∘ WithLp.toLp 2 :=
-      funext fun x ↦ by
-        have hp : TauCeti.UnitAddTorus.proj (WithLp.toLp 2 x) =
-            fun i ↦ (x i : UnitAddCircle) :=
-          funext fun i ↦ TauCeti.UnitAddTorus.proj_apply _ i
-        rw [Function.comp_apply, Function.comp_apply, ← hp, hGg]
-    rw [this]
-    exact hg.comp (PiLp.continuous_toLp 2 _)
-  have hcube : ZSpan.fundamentalDomain (stdBasis d) =ᵐ[volume]
-      {v : Euc d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} := by
-    have h1 : ZSpan.fundamentalDomain (stdBasis d) = {v : Euc d | ∀ i, v i ∈ Ico (0 : ℝ) 1} := by
+  have hcube : WithLp.toLp 2 ⁻¹' ZSpan.fundamentalDomain (stdBasis d) =ᵐ[volume]
+      univ.pi fun _ : Fin d ↦ Icc (0 : ℝ) 1 := by
+    have h : WithLp.toLp 2 ⁻¹' ZSpan.fundamentalDomain (stdBasis d) =
+        univ.pi fun _ : Fin d ↦ Ico (0 : ℝ) 1 := by
       ext v
       simp [ZSpan.mem_fundamentalDomain, stdBasis]
-    have h2 : {v : Euc d | ∀ i, v i ∈ Ico (0 : ℝ) 1} =ᵐ[volume]
-        {v : Euc d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
-      have h := (PiLp.volume_preserving_ofLp (Fin d)).quasiMeasurePreserving.preimage_ae_eq
-        (Measure.pi_Ico_ae_eq_pi_Icc (s := univ) (f := fun _ : Fin d ↦ (0 : ℝ)) (g := fun _ ↦ 1))
-      convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
-    rw [h1]
-    exact h2.trans TauCeti.UnitAddTorus.setOf_forall_mem_Ioc_ae_eq_Icc.symm
-  have hcoeff : ∀ m, UnitAddTorus.mFourierCoeff G m = 0 := by
-    intro m
-    have hpt : ∀ t : UnitAddTorus (Fin d), UnitAddTorus.mFourier (-m) t • G t =
-        g (UnitAddTorus.toEuclideanSpaceIoc t) *
-          character (-intVec m) (UnitAddTorus.toEuclideanSpaceIoc t) := by
-      intro t
-      conv_lhs => arg 1; rw [← UnitAddTorus.proj_toEuclideanSpaceIoc t]
-      rw [TauCeti.UnitAddTorus.mFourier_proj, Real.fourierChar_apply, smul_eq_mul, mul_comm,
-        latticePoint_eq_intVec, intVec_neg]
-      simp only [hG, character]
-      congr 2
-      push_cast
-      ring
-    have h := h0 m
-    rw [integral_torusMeasure_eq, smul_eq_zero, inv_eq_zero] at h
-    have h' := h.resolve_left (ZLattice.covolume_pos _ _).ne'
-    rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
-    simp only [hpt]
-    rw [UnitAddTorus.measurePreserving_toEuclideanSpaceIoc_volume.integral_comp
-      UnitAddTorus.measurableEmbedding_toEuclideanSpaceIoc
-      (fun v ↦ g v * character (-intVec m) v), ← setIntegral_congr_set hcube]
-    exact h'
-  funext y
-  have hsum := UnitAddTorus.hasSum_mFourier_series_apply_of_summable (f := ⟨G, hGc⟩)
-    (summable_zero.congr fun m ↦ (hcoeff m).symm) (TauCeti.UnitAddTorus.proj y)
-  simp only [ContinuousMap.coe_mk, hcoeff, zero_smul, hGg] at hsum
-  exact hsum.unique hasSum_zero
+    rw [h]
+    exact Measure.pi_Ico_ae_eq_pi_Icc
+  have key := TauCeti.UnitAddTorus.eq_zero_of_forall_setIntegral_mFourier_mul_eq_zero
+    (g := g ∘ WithLp.toLp 2) (hg.comp (PiLp.continuous_toLp 2 _))
+    (fun x n ↦ hper _ (mem_latticeOf_stdBasis.2 ⟨n, rfl⟩) (WithLp.toLp 2 x)) fun m ↦ ?_
+  · funext y
+    exact congrFun key (WithLp.ofLp y)
+  have h := h0 m
+  rw [integral_torusMeasure_eq, smul_eq_zero, inv_eq_zero] at h
+  have h' := h.resolve_left (ZLattice.covolume_pos _ _).ne'
+  rw [← (PiLp.volume_preserving_toLp (Fin d)).setIntegral_preimage_emb
+    (MeasurableEquiv.toLp 2 (Fin d → ℝ)).measurableEmbedding, setIntegral_congr_set hcube] at h'
+  rw [← h']
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  simp only [Function.comp_apply]
+  rw [TauCeti.UnitAddTorus.mFourier_coe_apply, mul_comm, ← intVec_neg, character]
+  simp [intVec, PiLp.inner_apply]
 
 /-- The characters of frequency on the sphere are eigenfunctions of the Laplacian. -/
 private theorem laplacian_character {N : ℕ} {n : Fin d → ℤ} (hn : n ∈ sphereFrequencies d N)
@@ -353,6 +315,137 @@ private theorem laplacian_character {N : ℕ} {n : Fin d → ℤ} (hn : n ∈ sp
   push_cast
   ring
 
+/-- The functions in the span of the characters of the sphere are `C²`, periodic eigenfunctions. -/
+private theorem contDiff_periodic_laplacian_of_mem_span {N : ℕ} {f : Euc d → ℂ}
+    (hf : f ∈ Submodule.span ℂ
+      ((fun n ↦ character (intVec n)) '' (sphereFrequencies d N : Set (Fin d → ℤ)))) :
+    ContDiff ℝ 2 f ∧ (∀ v ∈ latticeOf (stdBasis d), ∀ x, f (x + v) = f x) ∧
+      ∀ x, Laplacian.laplacian f x = -(4 * π ^ 2 * N) * f x := by
+  induction hf using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨n, hn, rfl⟩ := hg
+    exact ⟨contDiff_character _, character_periodic n, laplacian_character hn⟩
+  | zero =>
+    refine ⟨contDiff_const, fun _ _ _ ↦ rfl, fun x ↦ ?_⟩
+    rw [show (0 : Euc d → ℂ) = fun _ ↦ 0 from rfl, InnerProductSpace.laplacian_const]
+    simp
+  | add g h _ _ hg hh =>
+    refine ⟨hg.1.add hh.1, fun v hv x ↦ ?_, fun x ↦ ?_⟩
+    · simp only [Pi.add_apply, hg.2.1 v hv, hh.2.1 v hv]
+    · rw [hg.1.contDiffAt.laplacian_add hh.1.contDiffAt, hg.2.2, hh.2.2, Pi.add_apply, mul_add]
+  | smul c g _ hg =>
+    refine ⟨hg.1.const_smul c, fun v hv x ↦ ?_, fun x ↦ ?_⟩
+    · simp only [Pi.smul_apply, hg.2.1 v hv]
+    · have h := hg.1.contDiffAt.laplacian_CLM_comp_left (x := x)
+        (l := (ContinuousLinearMap.mul ℂ ℂ c).restrictScalars ℝ)
+      have e : ((ContinuousLinearMap.mul ℂ ℂ c).restrictScalars ℝ) ∘ g = c • g := rfl
+      rw [e] at h
+      rw [h, Function.comp_apply, hg.2.2, Pi.smul_apply, smul_eq_mul,
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.mul_apply']
+      ring
+
+/-- Integrating by parts twice in each variable: the Fourier coefficient of `Δf` at `m` is
+`-4π²|m|²` times that of `f`. -/
+private theorem integral_laplacian_mul_character {f : Euc d → ℂ} (hf2 : ContDiff ℝ 2 f)
+    (hper : ∀ v ∈ latticeOf (stdBasis d), ∀ x, f (x + v) = f x) (m : Fin d → ℤ) :
+    ∫ u, Laplacian.laplacian f u * character (-intVec m) u ∂torusMeasure (stdBasis d) =
+      -(4 * π ^ 2) * (∑ i, (m i : ℂ) ^ 2) *
+        ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d) := by
+  set e := EuclideanSpace.basisFun (Fin d) ℝ
+  have hf1 : ContDiff ℝ 1 f := hf2.of_le one_le_two
+  have hdf : ∀ a, ContDiff ℝ 1 fun u ↦ fderiv ℝ f u a := fun a ↦
+    (hf2.fderiv_right (le_of_eq one_add_one_eq_two)).clm_apply contDiff_const
+  have hdper : ∀ a, ∀ v ∈ latticeOf (stdBasis d), ∀ x,
+      fderiv ℝ f (x + v) a = fderiv ℝ f x a := by
+    intro a v hv x
+    rw [← fderiv_comp_add_right]
+    simp only [hper v hv]
+  have hparts : ∀ i, ∫ u, fderiv ℝ (fun u ↦ fderiv ℝ f u (e i)) u (e i) *
+        character (-intVec m) u ∂torusMeasure (stdBasis d) = -(4 * π ^ 2) * (m i : ℂ) ^ 2 *
+          ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d) := by
+    intro i
+    have hi : inner ℝ (e i) (intVec m) = (m i : ℝ) := by
+      rw [EuclideanSpace.basisFun_inner]
+      rfl
+    rw [integral_fderiv_mul_character (hdf _) (hdper _),
+      integral_fderiv_mul_character hf1 hper, hi]
+    simp only [Complex.ofReal_intCast]
+    linear_combination (4 * π ^ 2 * (m i : ℂ) ^ 2 *
+      ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d)) * Complex.I_sq
+  have hlap : ∀ u, Laplacian.laplacian f u =
+      ∑ i, fderiv ℝ (fun u ↦ fderiv ℝ f u (e i)) u (e i) := by
+    intro u
+    rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ e]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hd : DifferentiableAt ℝ (fderiv ℝ f) u :=
+      (hf2.fderiv_right (m := 1) (le_of_eq one_add_one_eq_two)).differentiable one_ne_zero u
+    rw [iteratedFDeriv_two_apply, fderiv_clm_apply hd (differentiableAt_const _)]
+    simp
+  simp only [hlap, Finset.sum_mul]
+  rw [integral_finsetSum]
+  · simp only [hparts, Finset.mul_sum, Finset.sum_mul]
+  · exact fun i _ ↦ integrable_torusMeasure_of_continuous
+      ((((hdf _).continuous_fderiv one_ne_zero).clm_apply continuous_const).mul
+        (contDiff_character _ (k := 0)).continuous)
+
+/-- The Fourier coefficients of a periodic eigenfunction vanish outside the sphere. -/
+private theorem integral_mul_character_eq_zero {N : ℕ} {f : Euc d → ℂ} (hf2 : ContDiff ℝ 2 f)
+    (hper : ∀ v ∈ latticeOf (stdBasis d), ∀ x, f (x + v) = f x)
+    (hΔ : ∀ x, Laplacian.laplacian f x = -(4 * π ^ 2 * N) * f x) {m : Fin d → ℤ}
+    (hm : m ∉ sphereFrequencies d N) :
+    ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d) = 0 := by
+  set c : ℂ := ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d) with hc
+  have hsum := integral_laplacian_mul_character hf2 hper m
+  rw [← hc] at hsum
+  have hleft : ∫ u, Laplacian.laplacian f u * character (-intVec m) u ∂torusMeasure (stdBasis d) =
+      -(4 * π ^ 2) * N * c := by
+    rw [hc, ← integral_const_mul]
+    exact integral_congr_ae (.of_forall fun u ↦ by simp only [hΔ]; ring)
+  have h0 : (4 * π ^ 2 : ℂ) * ((∑ i, (m i : ℂ) ^ 2) - N) * c = 0 := by
+    linear_combination hsum - hleft
+  have hne : (∑ i, (m i : ℂ) ^ 2) - N ≠ 0 := by
+    rw [sub_ne_zero]
+    intro h
+    exact hm (mem_sphereFrequencies.2 (by exact_mod_cast h))
+  have hpi : (4 * π ^ 2 : ℂ) ≠ 0 := by
+    simp [Real.pi_ne_zero]
+  exact (mul_eq_zero.1 h0).resolve_left (mul_ne_zero hpi hne)
+
+/-- A continuous periodic function whose Fourier coefficients vanish outside the finite set `S` is
+the sum of its Fourier series over `S`. -/
+private theorem eq_sum_character {f : Euc d → ℂ} (hf : Continuous f)
+    (hper : ∀ v ∈ latticeOf (stdBasis d), ∀ x, f (x + v) = f x) (S : Finset (Fin d → ℤ))
+    (h0 : ∀ m ∉ S, ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d) = 0) :
+    f = ∑ n ∈ S, (∫ u, f u * character (-intVec n) u ∂torusMeasure (stdBasis d)) •
+      character (intVec n) := by
+  set c : (Fin d → ℤ) → ℂ :=
+    fun m ↦ ∫ u, f u * character (-intVec m) u ∂torusMeasure (stdBasis d)
+  have hg : (fun u ↦ f u - ∑ n ∈ S, c n * character (intVec n) u) = 0 := by
+    have hchar : ∀ n m : Fin d → ℤ, Integrable
+        (fun u ↦ c n * (character (intVec n) u * character (-intVec m) u))
+        (torusMeasure (stdBasis d)) := fun n m ↦
+      (integrable_torusMeasure_of_continuous
+        ((contDiff_character _ (k := 0)).continuous.mul
+          (contDiff_character _ (k := 0)).continuous)).const_mul _
+    refine eq_zero_of_integral_mul_character (hf.sub (continuous_finsetSum _
+      fun n _ ↦ continuous_const.mul (contDiff_character _ (k := 0)).continuous))
+      (fun v hv x ↦ ?_) fun m ↦ ?_
+    · simp only [hper v hv, character_periodic _ v hv]
+    · simp only [sub_mul, Finset.sum_mul, mul_assoc]
+      rw [integral_sub, integral_finsetSum _ fun n _ ↦ hchar n m]
+      · simp only [integral_const_mul, integral_character_mul_character_neg, mul_ite, mul_one,
+          mul_zero, Finset.sum_ite_eq']
+        split_ifs with hm
+        · exact sub_self _
+        · rw [sub_zero]
+          exact h0 m hm
+      · exact integrable_torusMeasure_of_continuous
+          (hf.mul (contDiff_character _ (k := 0)).continuous)
+      · exact integrable_finsetSum _ fun n _ ↦ hchar n m
+  funext u
+  rw [Finset.sum_apply]
+  exact sub_eq_zero.1 (congrFun hg u)
+
 /-- The characters `e^{2πi⟨u, λ⟩}`, `λ ∈ ℤ^d`, `|λ|² = N`, span the space of the `ℤ^d`-periodic
 eigenfunctions of the Laplacian of eigenvalue `-4π² N`. -/
 theorem mem_span_exp_iff {N : ℕ} {f : Euc d → ℂ} :
@@ -362,114 +455,11 @@ theorem mem_span_exp_iff {N : ℕ} {f : Euc d → ℂ} :
         ∀ x, Laplacian.laplacian f x = -(4 * π ^ 2 * N) * f x := by
   change f ∈ Submodule.span ℂ
     ((fun n ↦ character (intVec n)) '' (sphereFrequencies d N : Set (Fin d → ℤ))) ↔ _
-  constructor
-  · intro hf
-    induction hf using Submodule.span_induction with
-    | mem g hg =>
-      obtain ⟨n, hn, rfl⟩ := hg
-      exact ⟨contDiff_character _, character_periodic n, laplacian_character hn⟩
-    | zero =>
-      refine ⟨contDiff_const, fun _ _ _ ↦ rfl, fun x ↦ ?_⟩
-      rw [show (0 : Euc d → ℂ) = fun _ ↦ 0 from rfl, InnerProductSpace.laplacian_const]
-      simp
-    | add g h _ _ hg hh =>
-      refine ⟨hg.1.add hh.1, fun v hv x ↦ ?_, fun x ↦ ?_⟩
-      · simp only [Pi.add_apply, hg.2.1 v hv, hh.2.1 v hv]
-      · rw [hg.1.contDiffAt.laplacian_add hh.1.contDiffAt, hg.2.2, hh.2.2, Pi.add_apply, mul_add]
-    | smul c g _ hg =>
-      refine ⟨hg.1.const_smul c, fun v hv x ↦ ?_, fun x ↦ ?_⟩
-      · simp only [Pi.smul_apply, hg.2.1 v hv]
-      · have h := hg.1.contDiffAt.laplacian_CLM_comp_left (x := x)
-          (l := (ContinuousLinearMap.mul ℂ ℂ c).restrictScalars ℝ)
-        have e : ((ContinuousLinearMap.mul ℂ ℂ c).restrictScalars ℝ) ∘ g = c • g := rfl
-        rw [e] at h
-        rw [h, Function.comp_apply, hg.2.2, Pi.smul_apply, smul_eq_mul,
-          ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.mul_apply']
-        ring
-  · rintro ⟨hf2, hper, hΔ⟩
-    set μ := torusMeasure (stdBasis d)
-    set c : (Fin d → ℤ) → ℂ := fun m ↦ ∫ u, f u * character (-intVec m) u ∂μ with hc
-    set e := EuclideanSpace.basisFun (Fin d) ℝ
-    have hf1 : ContDiff ℝ 1 f := hf2.of_le one_le_two
-    have hdf : ∀ a, ContDiff ℝ 1 fun u ↦ fderiv ℝ f u a := fun a ↦
-      (hf2.fderiv_right (le_of_eq one_add_one_eq_two)).clm_apply contDiff_const
-    have hdper : ∀ a, ∀ v ∈ latticeOf (stdBasis d), ∀ x,
-        fderiv ℝ f (x + v) a = fderiv ℝ f x a := by
-      intro a v hv x
-      rw [← fderiv_comp_add_right]
-      simp only [hper v hv]
-    have hvanish : ∀ m, m ∉ sphereFrequencies d N → c m = 0 := by
-      intro m hm
-      have hparts : ∀ i, ∫ u, fderiv ℝ (fun u ↦ fderiv ℝ f u (e i)) u (e i) *
-            character (-intVec m) u ∂μ = -(4 * π ^ 2) * (m i : ℂ) ^ 2 * c m := by
-        intro i
-        have hi : inner ℝ (e i) (intVec m) = (m i : ℝ) := by
-          rw [EuclideanSpace.basisFun_inner]
-          rfl
-        rw [integral_fderiv_mul_character (hdf _) (hdper _),
-          integral_fderiv_mul_character hf1 hper, hi]
-        simp only [hc, Complex.ofReal_intCast]
-        linear_combination (4 * π ^ 2 * (m i : ℂ) ^ 2 *
-          ∫ u, f u * character (-intVec m) u ∂μ) * Complex.I_sq
-      have hlap : ∀ u, Laplacian.laplacian f u =
-          ∑ i, fderiv ℝ (fun u ↦ fderiv ℝ f u (e i)) u (e i) := by
-        intro u
-        rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ e]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hd : DifferentiableAt ℝ (fderiv ℝ f) u :=
-          (hf2.fderiv_right (m := 1) (le_of_eq one_add_one_eq_two)).differentiable
-            one_ne_zero u
-        rw [iteratedFDeriv_two_apply, fderiv_clm_apply hd (differentiableAt_const _)]
-        simp
-      have hsum : ∫ u, Laplacian.laplacian f u * character (-intVec m) u ∂μ =
-          -(4 * π ^ 2) * (∑ i, (m i : ℂ) ^ 2) * c m := by
-        simp only [hlap, Finset.sum_mul]
-        rw [integral_finsetSum]
-        · simp only [hparts, Finset.mul_sum, Finset.sum_mul]
-        · exact fun i _ ↦ integrable_torusMeasure_of_continuous
-            ((((hdf _).continuous_fderiv one_ne_zero).clm_apply continuous_const).mul
-              (contDiff_character _ (k := 0)).continuous)
-      have hleft : ∫ u, Laplacian.laplacian f u * character (-intVec m) u ∂μ =
-          -(4 * π ^ 2) * N * c m := by
-        rw [hc, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun u ↦ by simp only [hΔ]; ring)
-      have h0 : (4 * π ^ 2 : ℂ) * ((∑ i, (m i : ℂ) ^ 2) - N) * c m = 0 := by
-        linear_combination hsum - hleft
-      have hne : (∑ i, (m i : ℂ) ^ 2) - N ≠ 0 := by
-        rw [sub_ne_zero]
-        intro h
-        exact hm (mem_sphereFrequencies.2 (by exact_mod_cast h))
-      have hpi : (4 * π ^ 2 : ℂ) ≠ 0 := by
-        simp [Real.pi_ne_zero]
-      exact (mul_eq_zero.1 h0).resolve_left (mul_ne_zero hpi hne)
-    have hg : (fun u ↦ f u - ∑ n ∈ sphereFrequencies d N, c n * character (intVec n) u) = 0 := by
-      have hchar : ∀ n m : Fin d → ℤ, Integrable
-          (fun u ↦ c n * (character (intVec n) u * character (-intVec m) u)) μ := fun n m ↦
-        (integrable_torusMeasure_of_continuous
-          ((contDiff_character _ (k := 0)).continuous.mul
-            (contDiff_character _ (k := 0)).continuous)).const_mul _
-      refine eq_zero_of_integral_mul_character (hf1.continuous.sub (continuous_finsetSum _
-        fun n _ ↦ continuous_const.mul (contDiff_character _ (k := 0)).continuous))
-        (fun v hv x ↦ ?_) fun m ↦ ?_
-      · simp only [hper v hv, character_periodic _ v hv]
-      · simp only [sub_mul, Finset.sum_mul, mul_assoc]
-        rw [integral_sub, integral_finsetSum _ fun n _ ↦ hchar n m]
-        · simp only [integral_const_mul, μ, integral_character_mul_character_neg, mul_ite,
-            mul_one, mul_zero, Finset.sum_ite_eq']
-          split_ifs with hm
-          · exact sub_self _
-          · rw [sub_zero]
-            exact hvanish m hm
-        · exact integrable_torusMeasure_of_continuous
-            (hf1.continuous.mul (contDiff_character _ (k := 0)).continuous)
-        · exact integrable_finsetSum _ fun n _ ↦ hchar n m
-    have hfsum : f = ∑ n ∈ sphereFrequencies d N, c n • character (intVec n) := by
-      funext u
-      rw [Finset.sum_apply]
-      exact sub_eq_zero.1 (congrFun hg u)
-    rw [hfsum]
-    exact Submodule.sum_mem _ fun n hn ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span (mem_image_of_mem _ hn))
+  refine ⟨contDiff_periodic_laplacian_of_mem_span, fun ⟨hf2, hper, hΔ⟩ ↦ ?_⟩
+  rw [eq_sum_character hf2.continuous hper (sphereFrequencies d N)
+    fun m hm ↦ integral_mul_character_eq_zero hf2 hper hΔ hm]
+  exact Submodule.sum_mem _ fun n hn ↦
+    Submodule.smul_mem _ _ (Submodule.subset_span (mem_image_of_mem _ hn))
 
 /-- The characters `e^{2πi⟨u, λ⟩}`, `λ ∈ ℤ^d`, are linearly independent. -/
 theorem linearIndependent_exp (d : ℕ) :

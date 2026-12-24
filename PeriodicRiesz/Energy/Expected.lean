@@ -7,17 +7,20 @@ module
 
 public import PeriodicRiesz.Dpp.Process
 public import PeriodicRiesz.Potential.Fourier
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The expected energy
 
-Formula (3), Theorem 1 and Remark 1 of the paper.
+Formula (3), Theorem 1 and Remark 1 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some
+determinantal processes on flat tori*: the expected periodic Riesz energy of the determinantal
+process with kernel `K(u, v) = ∑_{w ∈ κ} e^{2πi⟨u - v, w⟩}`, and of independent uniform points.
 
 ## Implementation notes
 
-* NOTEBOOK: the paper applies Proposition 1, stated for `f ≥ 0`, to `f(x, y) = F_{s,Λ}(x - y)`,
-  which changes sign. The step is justified by `proposition1_real`, because `F_{s,Λ}` is integrable
-  on the torus for `0 < s < d`.
+The expectation is the integral of `F_{s,Λ}(u - v)` against the second joint intensity
+(`proposition1_real`, see item 1.4 of `NOTEBOOK.md`). The mean of `F_{s,Λ}` gives formula (3), and
+its Fourier coefficients give Theorem 1.
 -/
 
 public section
@@ -57,10 +60,7 @@ private lemma latticeKernel_add_mem {κ : Finset (Euc d)}
     (hκ : (κ : Set (Euc d)) ⊆ dualLattice (latticeOf b)) {v : Euc d} (hv : v ∈ latticeOf b)
     (x : Euc d) : latticeKernel κ (x + v) 0 = latticeKernel κ x 0 := by
   refine Finset.sum_congr rfl fun w hw ↦ ?_
-  obtain ⟨n, hn⟩ := hκ hw v hv
-  rw [sub_zero, sub_zero, inner_add_left, real_inner_comm w v, hn, Complex.ofReal_add, mul_add,
-    Complex.exp_add, Complex.ofReal_intCast, mul_comm _ (n : ℂ),
-    Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  rw [sub_zero, sub_zero, exp_two_pi_I_inner_add_of_mem_dualLattice hv (hκ hw)]
 
 /-- The real part of `F_{s,Λ}`. -/
 private noncomputable def rieszRe (s : ℝ) (u : Euc d) : ℝ :=
@@ -183,6 +183,14 @@ theorem integral_energy_dppMeasure_eq_sub (hs : 0 < s) (hsd : s < d) {κ : Finse
     (integrable_normSq_mul_rieszRe_sub b hs hsd κ), integral_const_mul, h1, h2, mul_comm]
   rfl
 
+/-- The mean `meanConst` of `F_{s,Λ}`, with the denominator written as in Theorem 1. -/
+theorem meanConst_eq_div (Λ : Submodule ℤ (Euc d)) (s : ℝ) :
+    2 * π ^ ((d : ℝ) / 2) / (Real.Gamma (s / 2) * (d - s) * ZLattice.covolume Λ) =
+      meanConst Λ s := by
+  rw [meanConst]
+  simp only [div_eq_mul_inv, mul_inv]
+  ring
+
 /-- **Theorem 1.** The expected energy of the determinantal process with kernel
 `K(u, v) = ∑_{w ∈ κ} e^{2πi⟨u - v, w⟩}`, for a finite set `κ ⊆ Λ^*` with `t` points and `0 < s < d`:
 `2π^{d/2} / (Γ(s/2) (d - s) |Λ|) (t² - t) -
@@ -243,17 +251,12 @@ theorem theorem1 (hs : 0 < s) (hsd : s < d) {κ : Finset (Euc d)}
       ← Complex.ofReal_sum, ← Finset.mul_sum]
     push_cast
     ring
-  have hM' : 2 * π ^ ((d : ℝ) / 2) / (Real.Gamma (s / 2) * (d - s) *
-      ZLattice.covolume (latticeOf b)) = M := by
-    rw [hM, meanConst]
-    simp only [div_eq_mul_inv, mul_inv]
-    ring
   have hC' : π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
       (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b)) = C := by
     rw [hC, fourierConst]
     simp only [div_eq_mul_inv, mul_inv]
     ring
-  rw [integral_energy_dppMeasure_eq_sub b hs hsd hκ, hsum, ← hM, hM', hC']
+  rw [integral_energy_dppMeasure_eq_sub b hs hsd hκ, hsum, meanConst_eq_div, ← hM, hC']
   ring
 
 /-- **Remark 1.** The expected energy of `n` independent uniform points of `Ω` is
@@ -263,17 +266,8 @@ theorem integral_energy_uniform (hs : 0 < s) (hsd : s < d) (n : ℕ) :
       meanConst (latticeOf b) s * ((n : ℝ) ^ 2 - n) := by
   have hpair : ∀ k j : Fin n, k ≠ j →
       MeasurePreserving (fun ω : Fin n → Euc d ↦ (ω k, ω j))
-        (Measure.pi fun _ ↦ torusMeasure b) ((torusMeasure b).prod (torusMeasure b)) := by
-    intro k j hkj
-    have hind : ProbabilityTheory.iIndepFun (fun i (ω : Fin n → Euc d) ↦ ω i)
-        (Measure.pi fun _ ↦ torusMeasure b) :=
-      ProbabilityTheory.iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id
-    refine ⟨(measurable_pi_apply k).prodMk (measurable_pi_apply j), ?_⟩
-    rw [(ProbabilityTheory.indepFun_iff_map_prod_eq_prod_map_map
-      (measurable_pi_apply k).aemeasurable (measurable_pi_apply j).aemeasurable).1
-        (hind.indepFun hkj),
-      (measurePreserving_eval (fun _ ↦ torusMeasure b) k).map_eq,
-      (measurePreserving_eval (fun _ ↦ torusMeasure b) j).map_eq]
+        (Measure.pi fun _ ↦ torusMeasure b) ((torusMeasure b).prod (torusMeasure b)) :=
+    fun _ _ hkj ↦ TauCeti.measurePreserving_eval_pair (fun _ ↦ torusMeasure b) hkj
   have hf := integrable_rieszRe_sub b hs hsd
   have hint : ∀ k j : Fin n, k ≠ j →
       Integrable (fun ω : Fin n → Euc d ↦ rieszRe b s (ω k - ω j))
@@ -318,12 +312,7 @@ theorem integral_energy_dppMeasure_le_uniform (hs : 0 < s) (hsd : s < d) {κ : F
   have hcov : 0 < ZLattice.covolume (latticeOf b) := ZLattice.covolume_pos _ _
   have : 0 < Real.Gamma (s / 2) := Real.Gamma_pos_of_pos (by positivity)
   have : 0 < Real.Gamma ((d - s) / 2) := Real.Gamma_pos_of_pos (by positivity)
-  have hM : 2 * π ^ ((d : ℝ) / 2) / (Real.Gamma (s / 2) * (d - s) *
-      ZLattice.covolume (latticeOf b)) = meanConst (latticeOf b) s := by
-    rw [meanConst]
-    simp only [div_eq_mul_inv, mul_inv]
-    ring
-  rw [hM]
+  rw [meanConst_eq_div]
   refine sub_le_self _ (mul_nonneg (by positivity) ?_)
   exact Finset.sum_nonneg fun w _ ↦ Finset.sum_nonneg fun w' _ ↦ by positivity
 

@@ -11,7 +11,8 @@ public import TauCeti.Probability.Determinantal.LinearStatistic
 /-!
 # The determinantal process of a projection kernel
 
-Section 1.2 and Proposition 1 of the paper: the measure `dppMeasure μ K n` is a probability, its
+Section 1.2 and Proposition 1 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some
+determinantal processes on flat tori*: the measure `dppMeasure μ K n` is a probability, its
 points are different, its joint intensities are `det (K(x_i, x_j))`, and the expectation of
 `∑_{i ≠ j} f(x_i, x_j)` is the integral of `f` against `K(x, x) K(y, y) - |K(x, y)|²`. The theory of
 finite determinantal ensembles is in Tau Ceti.
@@ -59,17 +60,11 @@ private theorem exists_finiteRankKernel (hK : IsProjectionKernel μ K) (hn : Has
 private theorem sum_sum_ne_eq_sum_embedding {M : Type*} [AddCommMonoid M]
     (g : Fin n → Fin n → M) :
     ∑ i, ∑ j with j ≠ i, g i j = ∑ a : Fin 2 ↪ Fin n, g (a 0) (a 1) := by
-  rw [Finset.sum_sigma']
-  symm
-  refine Finset.sum_bij' (fun a _ ↦ ⟨a 0, a 1⟩)
-    (fun p hp ↦ ⟨![p.1, p.2], ?_⟩) (fun a _ ↦ ?_) (fun _ _ ↦ Finset.mem_univ _)
-    (fun a _ ↦ ?_) (fun p _ ↦ rfl) (fun _ _ ↦ rfl)
-  · have : p.2 ≠ p.1 := by simpa using hp
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
-  · simp [a.injective.eq_iff]
-  · ext i
-    fin_cases i <;> rfl
+  rw [Fintype.sum_equiv Function.Embedding.twoEmbeddingEquiv (fun a ↦ g (a 0) (a 1))
+      (fun p ↦ g p.val.1 p.val.2) fun _ ↦ rfl,
+    ← Finset.sum_subtype (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 ≠ p.2) (by simp)
+      (fun p ↦ g p.1 p.2), Finset.sum_filter, Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp only [Finset.sum_filter, ne_comm]
 
 /-- The process with a projection kernel of trace `n` is well defined: the density
 `det (K(x_i, x_j)) / n!` has integral `1`. -/
