@@ -21,3 +21,10 @@ What changed:
 - **Q4, proofs.** The 16 proofs of more than 80 lines were divided into named steps. `Potential/Basic` was divided into `Sums`, `Poisson` and `Regularity`.
 - **Q5, names and docstrings.** The module docstrings say what is proved, how, and where it is in the paper.
 - **Q6, blueprint.** Sections "Implementation notes" in the documents M01–M08.
+
+## Second round, 25 December 2026: the asymptotic formula (2)
+
+Five new modules, `Potential/Rescaling`, `Energy/Stability`, `Energy/Tiling`, `Energy/StabilityLimit` and `Energy/SecondOrder` (document `M09`). The numbers of the first part are those of the first round; the comparator list has now 63 theorems.
+
+* In `UpperBound.lean` four auxiliary lemmas are now public, `exists_energy_division_points` says also that the points represent the classes of `m⁻¹Λ/Λ`, and the four conditional theorems are called `HasSecondOrderTerm.*`.
+* Same checks as in the first round: no `sorry`, only the three standard axioms, no linter warnings, `#lint`, `NatBinders`, comparator. The longest new proof was divided. There was no systematic search for library duplicates of the new lemmas.

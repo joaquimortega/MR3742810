@@ -191,13 +191,20 @@ def constA (d : ℕ) (s : ℝ) : ℝ :=
       (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1) *
         Real.Gamma ((d + s) / 2 + 1) * Real.Gamma (((d : ℝ) + 1) / 2))))
 
-/-- The asymptotic formula (2) for the minimal energy, with the constant `C = C_{s,d}`. The
-existence of such a constant, the same for all lattices, is a theorem of Hardin, Saff, Simanek and
-Su. -/
+/-- The asymptotic formula (2) for the minimal energy, with the constant `C = C_{s,d}`. -/
 def HasSecondOrderTerm (Λ : Submodule ℤ (Euc d)) (s C : ℝ) : Prop :=
   (fun n : ℕ ↦ minEnergy Λ s n - (meanConst Λ s * (n : ℝ) ^ 2 +
     C * ZLattice.covolume Λ ^ (-(s / d)) * (n : ℝ) ^ (1 + s / d))) =o[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (1 + s / d)
+
+/-- The constant `C_{s,d}` of the asymptotic formula (2). It is defined with the lattice `ℤ^d`:
+`C_{s,d} = lim (ℰ_{s,ℤ^d}(n) - c n²) / n^{1+s/d}`, where `c` is `meanConst`. The limit exists and
+the constant is the same for all lattices, see `PeriodicRiesz.hasSecondOrderTerm`. -/
+def secondOrderConst (d : ℕ) (s : ℝ) : ℝ :=
+  limUnder atTop fun n : ℕ ↦
+    (minEnergy (latticeOf (EuclideanSpace.basisFun (Fin d) ℝ).toBasis) s n -
+      meanConst (latticeOf (EuclideanSpace.basisFun (Fin d) ℝ).toBasis) s * (n : ℝ) ^ 2) /
+        (n : ℝ) ^ (1 + s / d)
 
 end PeriodicRiesz
 
@@ -826,6 +833,44 @@ end
 end
 
 run_cmd do
+  let source := `PeriodicRiesz.Special.BesselIntegral
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Set Filter Topology
+
+open scoped Real
+
+namespace PeriodicRiesz
+
+/-- **Proposition 3**, second part: the value of the integral with Gamma functions. -/
+theorem integral_realBesselJ_sq {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
+    ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) =
+      Real.Gamma ((d - s) / 2) * Real.Gamma (d + 1) * Real.Gamma ((s + 1) / 2) /
+        (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1) *
+          Real.Gamma ((d + s) / 2 + 1) * Real.Gamma (((d : ℝ) + 1) / 2)) := by
+  sorry
+
+/-- **Proposition 3**, second part: the value of the integral with `₂F₁((d-s)/2, (d+1)/2; d+1; 1)`.
+-/
+theorem integral_realBesselJ_sq_eq_hypergeometric {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
+    ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) =
+      Real.Gamma ((d - s) / 2) /
+          (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1)) *
+        ordinaryHypergeometric (((d : ℝ) - s) / 2) (((d : ℝ) + 1) / 2) ((d : ℝ) + 1) (1 : ℝ) := by
+  sorry
+
+end PeriodicRiesz
+
+end
+
+end
+
+run_cmd do
   let source := `PeriodicRiesz.Rearrangement.Riesz
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -869,44 +914,6 @@ theorem contEnergy_le_ball {D : Set (Euc d)} (hD : MeasurableSet D) {r : ℝ}
     (hr : volume (ball (0 : Euc d) r) = volume D) {t : ℝ} (ht : 0 < t)
     (htd : t < d) (Λ : Submodule ℤ (Euc d)) :
     contEnergy (dualMeasure Λ) D t ≤ contEnergy (dualMeasure Λ) (ball 0 r) t := by
-  sorry
-
-end PeriodicRiesz
-
-end
-
-end
-
-run_cmd do
-  let source := `PeriodicRiesz.Special.BesselIntegral
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open MeasureTheory Set Filter Topology
-
-open scoped Real
-
-namespace PeriodicRiesz
-
-/-- **Proposition 3**, second part: the value of the integral with Gamma functions. -/
-theorem integral_realBesselJ_sq {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
-    ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) =
-      Real.Gamma ((d - s) / 2) * Real.Gamma (d + 1) * Real.Gamma ((s + 1) / 2) /
-        (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1) *
-          Real.Gamma ((d + s) / 2 + 1) * Real.Gamma (((d : ℝ) + 1) / 2)) := by
-  sorry
-
-/-- **Proposition 3**, second part: the value of the integral with `₂F₁((d-s)/2, (d+1)/2; d+1; 1)`.
--/
-theorem integral_realBesselJ_sq_eq_hypergeometric {d : ℕ} {s : ℝ} (hs : 0 < s) (hsd : s < d) :
-    ∫ t in Ioi (0 : ℝ), realBesselJ ((d : ℝ) / 2) t ^ 2 / t ^ (1 + s) =
-      Real.Gamma ((d - s) / 2) /
-          (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1)) *
-        ordinaryHypergeometric (((d : ℝ) - s) / 2) (((d : ℝ) + 1) / 2) ((d : ℝ) + 1) (1 : ℝ) := by
   sorry
 
 end PeriodicRiesz
@@ -1005,40 +1012,12 @@ theorem minEnergy_le_integral_energy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s
 theorem constA_neg (hs : 0 < s) (hsd : s < d) : constA d s < 0 := by
   sorry
 
-/-- Section 2.1 with the ball: `C_{s,d} ≤ A_{s,d}`. -/
-theorem secondOrderTerm_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
-    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s := by
-  sorry
-
-/-- Section 2.1: `C_{s,d} ≤ -π^{s-d/2} Γ((d-s)/2) / (Γ(s/2) |Λ|^{1-s/d}) I_ν^D(d - s)` for every
-bounded measurable `D` with `|D| |Λ| = 1`. -/
-theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
-    {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) {D : Set (Euc d)} (hD : MeasurableSet D)
-    (hDb : Bornology.IsBounded D)
-    (hv : ZLattice.covolume (latticeOf b) * volume.real D = 1) :
-    C ≤ -(π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
-        (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) *
-        contEnergy (dualMeasure (latticeOf b)) D (d - s)) := by
-  sorry
-
 /-- The bound of Section 2.1 without the asymptotic formula (2): for every `ε > 0` and every large
 `n`, `ℰ_{s,Λ}(n) ≤ 2π^{d/2} |Λ|⁻¹ / (Γ(s/2) (d - s)) n² + (A_{s,d} |Λ|^{-s/d} + ε) n^{1+s/d}`. -/
 theorem minEnergy_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {ε : ℝ}
     (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, minEnergy (latticeOf b) s n ≤ meanConst (latticeOf b) s * (n : ℝ) ^ 2 +
       (constA d s * ZLattice.covolume (latticeOf b) ^ (-(s / d)) + ε) * (n : ℝ) ^ (1 + s / d) := by
-  sorry
-
-/-- The bound of Hardin, Saff, Simanek and Su in Section 1.3: `C_{s,d} ≤ ζ_Λ(s)` if `|Λ| = 1`. -/
-theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
-    (hΛ : ZLattice.covolume (latticeOf b) = 1) {C : ℝ}
-    (hC : HasSecondOrderTerm (latticeOf b) s C) :
-    C ≤ (epsteinZeta (latticeOf b) s).re := by
-  sorry
-
-/-- Section 1.3: `C_{s,d} < 0`. -/
-theorem secondOrderTerm_neg (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {C : ℝ}
-    (hC : HasSecondOrderTerm (latticeOf b) s C) : C < 0 := by
   sorry
 
 /-- `A_{0,d} = -1`. -/
@@ -1048,6 +1027,66 @@ theorem constA_zero (hd : 0 < d) : constA d 0 = -1 := by
 /-- The residue of `A_{s,d}` at `d` is `ω_{d-1}`. -/
 theorem tendsto_sub_mul_constA (hd : 0 < d) :
     Tendsto (fun s : ℝ ↦ (s - d) * constA d s) (𝓝[≠] (d : ℝ)) (𝓝 (sphereArea d)) := by
+  sorry
+
+end PeriodicRiesz
+
+end
+
+end
+
+run_cmd do
+  let source := `PeriodicRiesz.Energy.SecondOrder
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter Module Topology Asymptotics
+
+open scoped ENNReal Real
+
+namespace PeriodicRiesz
+
+variable {d : ℕ} {s : ℝ}
+
+/-- **Formula (2)**, the theorem of Hardin, Saff, Simanek and Su: the asymptotic formula for the
+minimal energy holds for every lattice with the same constant `C_{s,d}`. -/
+theorem hasSecondOrderTerm (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) :
+    HasSecondOrderTerm (latticeOf b) s (secondOrderConst d s) := by
+  sorry
+
+/-- If the asymptotic formula (2) holds for a lattice with the constant `C`, then
+`C = C_{s,d}`. -/
+theorem HasSecondOrderTerm.eq_secondOrderConst (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s)
+    (hsd : s < d) {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) :
+    C = secondOrderConst d s := by
+  sorry
+
+/-- The bound of Section 2.1 for the ball: `C_{s,d} ≤ A_{s,d}`. -/
+theorem secondOrderTerm_le_constA (hs : 0 < s) (hsd : s < d) :
+    secondOrderConst d s ≤ constA d s := by
+  sorry
+
+/-- The bound of Section 2.1 for a bounded set `D` with `|Λ| |D| = 1`. -/
+theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+    {D : Set (Euc d)} (hD : MeasurableSet D) (hDb : Bornology.IsBounded D)
+    (hv : ZLattice.covolume (latticeOf b) * volume.real D = 1) :
+    secondOrderConst d s ≤ -(π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
+        (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) *
+        contEnergy (dualMeasure (latticeOf b)) D (d - s)) := by
+  sorry
+
+/-- The bound of Hardin, Saff, Simanek and Su in Section 1.3: `C_{s,d} ≤ ζ_Λ(s)` if `|Λ| = 1`. -/
+theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+    (hΛ : ZLattice.covolume (latticeOf b) = 1) :
+    secondOrderConst d s ≤ (epsteinZeta (latticeOf b) s).re := by
+  sorry
+
+/-- Section 1.3: `C_{s,d} < 0`. -/
+theorem secondOrderTerm_neg (hs : 0 < s) (hsd : s < d) : secondOrderConst d s < 0 := by
   sorry
 
 end PeriodicRiesz

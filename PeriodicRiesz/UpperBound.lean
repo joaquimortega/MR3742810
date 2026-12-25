@@ -14,22 +14,23 @@ public import PeriodicRiesz.Special.BallEnergy
 
 Section 2.1 and Remark 2 of J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some
 determinantal processes on flat tori*, Constr. Approx. 47 (2018), 75–88. The constant `C_{s,d}` is
-the one of the asymptotic formula (2) of Hardin, Saff, Simanek and Su. We do not prove that it
-exists: `HasSecondOrderTerm Λ s C` is the hypothesis that (2) holds with the constant `C`.
+the one of the asymptotic formula (2) of Hardin, Saff, Simanek and Su. In this file
+`HasSecondOrderTerm Λ s C` is the hypothesis that (2) holds with the constant `C`; it is proved in
+`PeriodicRiesz.Energy.SecondOrder`.
 
 The minimal energy of `t` points is bounded by the expected energy of the determinantal process with
 `t` frequencies (`minEnergy_le_integral_energy`). For the frequencies of the ball `D^*`,
-Proposition 2 and Proposition 3 give `C_{s,d} ≤ A_{s,d}` (`secondOrderTerm_le_constA`), and the
-rearrangement inequality gives the bound for every bounded set (`secondOrderTerm_le_contEnergy`).
+Proposition 2 and Proposition 3 give `C_{s,d} ≤ A_{s,d}` (`HasSecondOrderTerm.le_constA`), and the
+rearrangement inequality gives the bound for every bounded set (`HasSecondOrderTerm.le_contEnergy`).
 The bound `minEnergy_le_constA` does not use (2): it follows from the monotonicity of
-`ℰ(n) / (n (n - 1))`. The bound `C_{s,d} ≤ ζ_Λ(s)` (`secondOrderTerm_le_epsteinZeta`) comes from
+`ℰ(n) / (n (n - 1))`. The bound `C_{s,d} ≤ ζ_Λ(s)` (`HasSecondOrderTerm.le_epsteinZeta`) comes from
 the energy of the points of `m⁻¹ Λ`.
 
 ## Implementation notes
 
-* `secondOrderTerm_le_contEnergy` is for every bounded measurable `D`, although Proposition 2 needs
-  a boundary of measure zero, and the comparison with (2) is along the numbers `t_N` of points of
-  the process; see item 1.13 of `NOTEBOOK.md`.
+* `HasSecondOrderTerm.le_contEnergy` is for every bounded measurable `D`, although Proposition 2
+  needs a boundary of measure zero, and the comparison with (2) is along the numbers `t_N` of points
+  of the process; see item 1.13 of `NOTEBOOK.md`.
 * `minEnergy_le_constA` is the bound of Section 2.1 without (2), see item 3.1 of `NOTEBOOK.md`.
 -/
 
@@ -55,7 +56,7 @@ theorem bddBelow_energy (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ] [IsZL
 /-! ### Auxiliary results -/
 
 /-- There are configurations of `n` points that are different modulo `Λ`. -/
-private theorem nonempty_admissible (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ]
+theorem nonempty_admissible (Λ : Submodule ℤ (Euc d)) [DiscreteTopology Λ]
     [IsZLattice ℝ Λ] (hd : 0 < d) (n : ℕ) :
     Nonempty {ω : Fin n → Euc d // ∀ i j, i ≠ j → ω i - ω j ∉ Λ} := by
   have : Module.Free ℤ Λ := ZLattice.module_free ℝ Λ
@@ -277,7 +278,7 @@ private theorem secondOrderTerm_le_of_isOpen (b : Basis (Fin d) ℝ (Euc d)) (hs
   linarith
 
 /-- Section 2.1 with the ball: `C_{s,d} ≤ A_{s,d}`. -/
-theorem secondOrderTerm_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+theorem HasSecondOrderTerm.le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
     {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) : C ≤ constA d s := by
   set r : ℝ := (d * (ZLattice.covolume (latticeOf b))⁻¹ / sphereArea d) ^ (1 / (d : ℝ)) with hr
   obtain ⟨hv, hf⟩ := covolume_mul_volume_ball (latticeOf b) hs hsd hr
@@ -378,9 +379,11 @@ private theorem re_sum_periodicRiesz_division_points (Λ : Submodule ℤ (Euc d)
   norm_cast
 
 /-- The energy of the `m^d` points of `m⁻¹ Λ` modulo `Λ`. -/
-private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m : ℕ}
+theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m : ℕ}
     (hm : 0 < m) (hsd : s < d) :
     ∃ ω : Fin (m ^ d) → Euc d, (∀ i j, i ≠ j → ω i - ω j ∉ latticeOf b) ∧
+      (∀ i, (m : ℝ) • ω i ∈ latticeOf b) ∧
+      (∀ y, (m : ℝ) • y ∈ latticeOf b → ∃ i, y - ω i ∈ latticeOf b) ∧
       energy (latticeOf b) s ω = ((m ^ d : ℕ) : ℝ) *
         (((m : ℝ) ^ s - 1) * (epsteinZeta (latticeOf b) s).re +
           (((m ^ d : ℕ) : ℝ) - 1) * meanConst (latticeOf b) s) := by
@@ -411,7 +414,9 @@ private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m
     rwa [sub_sub_sub_cancel_left] at this
   have hcard : Fintype.card (Fin d → ZMod m) = m ^ d := by simp
   set e : Fin (m ^ d) ≃ (Fin d → ZMod m) := (Fintype.equivFinOfCardEq hcard).symm
-  refine ⟨p ∘ e, fun i j hij h ↦ hij (e.injective (hinj _ _ h)), ?_⟩
+  refine ⟨p ∘ e, fun i j hij h ↦ hij (e.injective (hinj _ _ h)), fun i ↦ hsmul _, fun y hy ↦ ?_, ?_⟩
+  · obtain ⟨u, hu⟩ := hsurj y hy
+    exact ⟨e.symm u, by simpa using hu⟩
   -- the energy
   set F : Euc d → ℝ := fun x ↦ (periodicRiesz (latticeOf b) s x).re with hF
   have hper : ∀ g h, F (p g - p h) = F (p (g - h)) := by
@@ -440,7 +445,7 @@ private theorem exists_energy_division_points (b : Basis (Fin d) ℝ (Euc d)) {m
 
 /-- Section 2.1: `C_{s,d} ≤ -π^{s-d/2} Γ((d-s)/2) / (Γ(s/2) |Λ|^{1-s/d}) I_ν^D(d - s)` for every
 bounded measurable `D` with `|D| |Λ| = 1`. -/
-theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+theorem HasSecondOrderTerm.le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
     {C : ℝ} (hC : HasSecondOrderTerm (latticeOf b) s C) {D : Set (Euc d)} (hD : MeasurableSet D)
     (hDb : Bornology.IsBounded D)
     (hv : ZLattice.covolume (latticeOf b) * volume.real D = 1) :
@@ -456,7 +461,7 @@ theorem secondOrderTerm_le_contEnergy (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < 
     rw [← ENNReal.toReal_eq_toReal_iff' measure_ball_lt_top.ne hDb.measure_lt_top.ne]
     exact mul_right_cancel₀ hcov.ne' (h1.trans (hv.symm.trans (mul_comm _ _)))
   have h3 := contEnergy_le_ball hD hvol hds (by linarith) (latticeOf b)
-  have h4 : C ≤ constA d s := secondOrderTerm_le_constA b hs hsd hC
+  have h4 : C ≤ constA d s := HasSecondOrderTerm.le_constA b hs hsd hC
   have hk : 0 ≤ π ^ (s - (d : ℝ) / 2) * Real.Gamma ((d - s) / 2) /
       (Real.Gamma (s / 2) * ZLattice.covolume (latticeOf b) ^ (1 - s / d)) := by
     rw [← div_div]
@@ -513,7 +518,7 @@ private theorem tendsto_comp_ceil_div {t : ℕ → ℕ}
   exact div_mul_div_cancel₀ this
 
 /-- If `T_n / n → L > 0`, then `(T_n / n)^p (1 - 1/n) / (1 - 1/T_n) → L^p`. -/
-private theorem tendsto_ratio_rpow_mul {T : ℕ → ℕ} {L : ℝ} (hL : 0 < L)
+theorem tendsto_ratio_rpow_mul {T : ℕ → ℕ} {L : ℝ} (hL : 0 < L)
     (hT : Tendsto (fun n ↦ (T n : ℝ) / n) atTop (𝓝 L)) (p : ℝ) :
     Tendsto (fun n : ℕ ↦ ((T n : ℝ) / n) ^ p * ((1 - (n : ℝ)⁻¹) / (1 - (T n : ℝ)⁻¹))) atTop
       (𝓝 (L ^ p)) := by
@@ -532,7 +537,7 @@ private theorem tendsto_ratio_rpow_mul {T : ℕ → ℕ} {L : ℝ} (hL : 0 < L)
 
 /-- The bound for `n` points that follows from a bound for `T ≥ n` points and the monotonicity of
 `ℰ(n) / (n (n - 1))`. -/
-private theorem le_of_div_mul_sub_one_le {n T : ℕ} (hn : 2 ≤ n) (hnT : n ≤ T) {c K q x y : ℝ}
+theorem le_of_div_mul_sub_one_le {n T : ℕ} (hn : 2 ≤ n) (hnT : n ≤ T) {c K q x y : ℝ}
     (hc : 0 ≤ c) (hmono : x / (n * (n - 1)) ≤ y / (T * (T - 1)))
     (hy : y ≤ c * (T : ℝ) ^ 2 + K * (T : ℝ) ^ q) :
     x ≤ c * (n : ℝ) ^ 2 +
@@ -615,7 +620,7 @@ theorem minEnergy_le_constA (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : 
   linear_combination h5 + h6
 
 /-- The bound of Hardin, Saff, Simanek and Su in Section 1.3: `C_{s,d} ≤ ζ_Λ(s)` if `|Λ| = 1`. -/
-theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
+theorem HasSecondOrderTerm.le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d)
     (hΛ : ZLattice.covolume (latticeOf b) = 1) {C : ℝ}
     (hC : HasSecondOrderTerm (latticeOf b) s C) :
     C ≤ (epsteinZeta (latticeOf b) s).re := by
@@ -632,7 +637,7 @@ theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 <
       minEnergy (latticeOf b) s (n m) ≤ c * (n m : ℝ) ^ 2 + Z * (n m : ℝ) ^ q -
         (n m : ℝ) * (Z + c) := by
     intro m hm
-    obtain ⟨ω, hω, hE⟩ := exists_energy_division_points b hm hsd
+    obtain ⟨ω, hω, -, -, hE⟩ := exists_energy_division_points b hm hsd
     have h := ciInf_le (bddBelow_energy (latticeOf b) hs (m ^ d)) ⟨ω, hω⟩
     refine h.trans_eq ?_
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
@@ -666,9 +671,9 @@ theorem secondOrderTerm_le_epsteinZeta (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 <
   rwa [add_zero] at h4
 
 /-- Section 1.3: `C_{s,d} < 0`. -/
-theorem secondOrderTerm_neg (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {C : ℝ}
+theorem HasSecondOrderTerm.neg (b : Basis (Fin d) ℝ (Euc d)) (hs : 0 < s) (hsd : s < d) {C : ℝ}
     (hC : HasSecondOrderTerm (latticeOf b) s C) : C < 0 :=
-  (secondOrderTerm_le_constA b hs hsd hC).trans_lt (constA_neg hs hsd)
+  (HasSecondOrderTerm.le_constA b hs hsd hC).trans_lt (constA_neg hs hsd)
 
 /-! ### Remark 2 -/
 

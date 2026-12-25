@@ -12,6 +12,7 @@ J. Marzo, J. Ortega-Cerdà, *Expected Riesz energy of some determinantal process
 | `M06_Rearrangement.md` | `Rearrangement/OneDim`, `Rearrangement/Riesz` | Theorem 2 and the discussion after it | M05 (`RiemannSum`), Tau Ceti |
 | `M07_Bessel.md` | `Special/BesselIntegral`, `Special/BallEnergy` | Proposition 3 | M02 (`Fourier`), M05 (`RiemannSum`), M06 |
 | `M08_UpperBound.md` | `UpperBound` | Section 2.1, Remark 2 | all |
+| `M09_SecondOrder.md` | `Potential/Rescaling`, `Energy/Stability`, `Energy/Tiling`, `Energy/StabilityLimit`, `Energy/SecondOrder` | formula (2), a theorem of Hardin, Saff, Simanek and Su | M02, M03, M08 |
 
 Logical order of the paper: Proposition 1 (two-point intensity) + mean of `F` → formula (3) → Fourier coefficients of `F` → Theorem 1 → Riemann sums → Proposition 2 → rearrangement: the ball is the best domain → its energy with
 Bessel functions (Proposition 3) → `C_{s,d} ≤ A_{s,d}`.

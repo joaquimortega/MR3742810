@@ -24,6 +24,7 @@ If `κ` is the set of points of `Λ^*` in a large dilation of a domain, the seco
 | Section 1.2.1: characters, kernels and trace | `integral_exp_mul_conj_exp_torusMeasure`, `laplacian_exp_add`, `isProjectionKernel_latticeKernel` |
 | Section 1.2.2: Dirichlet kernels (corrected), eigenspaces | `latticeKernel_cubeFrequencies`, `mem_span_exp_iff`, `finrank_span_exp`, `card_sphereFrequencies_two_four` |
 | Section 1.3: the Epstein zeta function; `ζ_Λ(0) = -1`; residue (corrected) | `epsteinZeta_eq_tsum`, `differentiableOn_epsteinZeta`, `epsteinZeta_zero`, `tendsto_sub_mul_epsteinZeta` |
+| **Formula (2)**, quoted from Hardin, Saff, Simanek and Su: the second order term of the minimal energy, with the same constant `C_{s,d}` for all lattices | `hasSecondOrderTerm`, `HasSecondOrderTerm.eq_secondOrderConst` |
 | Section 1.3: `C_{s,d} ≤ ζ_Λ(s)`, `C_{s,d} < 0` | `secondOrderTerm_le_epsteinZeta`, `secondOrderTerm_neg` |
 | Section 2: the first formulas and (3) | `integral_energy_dppMeasure`, `integral_integral_periodicRiesz_sub`, `integral_energy_dppMeasure_eq_sub` |
 | **Theorem 1** | `theorem1` |
@@ -36,8 +37,8 @@ If `κ` is the set of points of `Λ^*` in a large dilation of a domain, the seco
 | Remark 2: `A_{0,d} = -1`, residue, sign | `constA_zero`, `tendsto_sub_mul_constA`, `constA_neg` |
 | Remark 2: `ζ_Λ(δd) > 0` for lattices with a short vector (corrected) | `epsteinZeta_pos_of_short_vector` |
 
-**One hypothesis from the literature.** The constant `C_{s,d}` of the asymptotic formula (2) exists by a theorem of Hardin, Saff, Simanek and Su (Int. Math. Res. Not. 2017), which is not proved here: it is a paper on its own. The predicate `HasSecondOrderTerm Λ s C` says that (2) holds with the constant `C`, and it is an explicit hypothesis of the four theorems
-`secondOrderTerm_*`. The bound `minEnergy_le_constA` for the minimal energy does not need it. The other results that the paper quotes are proved, among them Riesz's rearrangement inequality, the joint intensities, the integral of the Bessel function and `C_{s,d} ≤ ζ_Λ(s)`.
+**No hypothesis from the literature.** The results that the paper quotes are proved, among them the asymptotic formula (2), a theorem of Hardin, Saff, Simanek and Su (Int. Math. Res. Not. 2017), Riesz's rearrangement inequality, the joint intensities, the integral of the Bessel function and `C_{s,d} ≤ ζ_Λ(s)`.
+The proof of (2) is not the one of the source: the limit exists for each lattice by periodic repetition of a configuration, it is the same for commensurable lattices, and it is stable under linear maps near an isometry; see [`blueprint/M09_SecondOrder.md`](blueprint/M09_SecondOrder.md). `secondOrderConst d s` is the constant `C_{s,d}`, defined as the limit for `ℤ^d`.
 
 Not formalized, because the paper only mentions them: the conjectured values of `C_{s,d}` for `d = 2, 4, 8, 24` and Figure 1, `C_{s,1} = 2ζ(s)`, the minimum of `ζ_Λ(s)` for `d = 2`, Siegel's integration formula, the zeros of the zeta functions of the known lattices, and the logarithmic energy.
 
@@ -49,14 +50,15 @@ The theorems are correct, with the printed constants. [`NOTEBOOK.md`](NOTEBOOK.m
 - **Proof of Proposition 2** (9–11): an exponent, a missing linear map, and the bound of the sum near the diagonal.
 - **Proposition 1** (4) is stated for positive functions and used for one that changes sign.
 - **The Dirichlet kernel** (5) and **the residue of the Epstein zeta function** (6) have the wrong normalization.
+- **A shorter proof of the asymptotic formula (2)**, without potential theory (`hasSecondOrderTerm`).
 - A simplification: the bound for the minimal energy does not need the asymptotic formula (2), because `ℰ(N)/(N(N-1))` does not decrease.
 
 A corrected version of the paper is [`fixed/periodic_riesz_fixed.pdf`](fixed/periodic_riesz_fixed.pdf).
 
 ## Status
 
-**No `sorry`; one hypothesis from the literature**, `HasSecondOrderTerm` (see above), in the four theorems `secondOrderTerm_*`. The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 61 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`PeriodicRieszChallenge.lean`](PeriodicRieszChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library `PeriodicRiesz` (8197 lines, 22 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+**No `sorry`, no hypothesis from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 63 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`PeriodicRieszChallenge.lean`](PeriodicRieszChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library `PeriodicRiesz` (10147 lines, 27 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 ## Building
 

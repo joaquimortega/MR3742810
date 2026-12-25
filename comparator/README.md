@@ -5,7 +5,7 @@ exactly as in `PeriodicRieszChallenge`, with the same definitions, that it uses 
 
 | File | Role |
 |---|---|
-| `../PeriodicRieszChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 61 main statements with `sorry`. Generated. |
+| `../PeriodicRieszChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 63 main statements with `sorry`. Generated. |
 | `challenge.json` | The list of theorems. |
 | `../PeriodicRieszSolution.lean` | Imports the project. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |

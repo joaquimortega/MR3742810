@@ -35,7 +35,11 @@ Pages are those of the printed version (Constr. Approx. 47 (2018), 75–88), whi
 5. **The integral of `J_{d/2}(t)² t^{-1-s}`** is taken from tables in the paper, with a value of `₂F₁` at `1`. We prove it (`integral_realBesselJ_sq`) with Neumann's formula `J_{d/2}(t)² = (2/π) ∫_0^{π/2} J_d(2t cos θ) dθ` and the integral of `J_d(t) t^{-1-s}`. The form with `₂F₁` is also proved, with Gauss's theorem.
 6. **`C_{s,d} ≤ ζ_Λ(s)`** is quoted from [9]. It is proved with the energy of the points of `m⁻¹Λ` (`secondOrderTerm_le_epsteinZeta`).
 
-The existence of the constant `C_{s,d}` (formula (2), a theorem of [9]) is **not** proved. `HasSecondOrderTerm Λ s C` says that (2) holds with the constant `C`, and it is a hypothesis of the inequalities for `C_{s,d}`.
+7. **The asymptotic formula (2)** is quoted from [9] (Hardin, Saff, Simanek, Su). It is proved (`hasSecondOrderTerm`, 25 December 2026) with an argument that is not the one of [9]; the text of [9] was not used. The full proof is in `blueprint/M09_SecondOrder.md`. In short:
+   (a) if `Λ' ⊂ Λ` has index `N`, a configuration of `n` points for `Λ` gives one of `nN` points for `Λ'`, with energy `N E_Λ(ω) + O(n)` (`minEnergy_tiling`). For `Λ ⊂ m⁻¹Λ` this and the monotonicity of `ℰ(n)/(n(n-1))` give the limit for each lattice; in general, the constant is the same for a lattice and a sublattice;
+   (b) formula (1) divides the energy into a short range part and a long range part, both nonnegative and with functions that decrease with the lengths (in `Λ` and in `Λ^*`). So a linear map near an isometry changes the energy per point by little, uniformly in the number of points (`exists_energy_map_le`), and the constant is continuous in the lattice;
+   (c) the lattices with a multiple in `ℤ^d` are dense.
+   The constant `C_{s,d}` is defined as the limit for `ℤ^d` (`secondOrderConst`). The conditional theorems of the first version are now `HasSecondOrderTerm.le_constA`, `.le_contEnergy`, `.le_epsteinZeta` and `.neg`.
 
 ## 3. Simplifications
 

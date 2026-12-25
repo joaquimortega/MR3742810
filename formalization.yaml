@@ -64,9 +64,9 @@ classification:
 
 status:
   scope: >-
-    61 theorems checked by comparator, without sorry. Four of them, the inequalities for the constant
-    C_{s,d}, have as an explicit hypothesis (HasSecondOrderTerm) that the asymptotic formula (2) of Hardin,
-    Saff, Simanek and Su holds with this constant. 22 files, 8197 lines.
+    63 theorems checked by comparator, without sorry and without hypotheses from the literature. The
+    asymptotic formula (2) of Hardin, Saff, Simanek and Su, with a constant C_{s,d} that is the same for all
+    lattices, is proved (hasSecondOrderTerm) by a different argument. 27 files, 10147 lines.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -389,20 +389,30 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
       literature_dependencies: []
+    - declaration: "PeriodicRiesz.hasSecondOrderTerm"
+      file: "PeriodicRiesz/Energy/SecondOrder.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PeriodicRiesz.HasSecondOrderTerm.eq_secondOrderConst"
+      file: "PeriodicRiesz/Energy/SecondOrder.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
     - declaration: "PeriodicRiesz.secondOrderTerm_le_contEnergy"
-      file: "PeriodicRiesz/UpperBound.lean"
+      file: "PeriodicRiesz/Energy/SecondOrder.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
-      literature_dependencies:
-        - "HasSecondOrderTerm: the asymptotic formula (2) for the minimal energy, D. P. Hardin, E. B. Saff, B. Z. Simanek, Y. Su, Int. Math. Res. Not. 2017, no. 12, 3529-3556"
+      literature_dependencies: []
     - declaration: "PeriodicRiesz.secondOrderTerm_le_constA"
-      file: "PeriodicRiesz/UpperBound.lean"
+      file: "PeriodicRiesz/Energy/SecondOrder.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
-      literature_dependencies:
-        - "HasSecondOrderTerm: the asymptotic formula (2) for the minimal energy, D. P. Hardin, E. B. Saff, B. Z. Simanek, Y. Su, Int. Math. Res. Not. 2017, no. 12, 3529-3556"
+      literature_dependencies: []
     - declaration: "PeriodicRiesz.minEnergy_le_constA"
       file: "PeriodicRiesz/UpperBound.lean"
       sorry_count: 0
@@ -410,19 +420,17 @@ status:
       comparator_config: "comparator/config.json"
       literature_dependencies: []
     - declaration: "PeriodicRiesz.secondOrderTerm_le_epsteinZeta"
-      file: "PeriodicRiesz/UpperBound.lean"
+      file: "PeriodicRiesz/Energy/SecondOrder.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
-      literature_dependencies:
-        - "HasSecondOrderTerm: the asymptotic formula (2) for the minimal energy, D. P. Hardin, E. B. Saff, B. Z. Simanek, Y. Su, Int. Math. Res. Not. 2017, no. 12, 3529-3556"
+      literature_dependencies: []
     - declaration: "PeriodicRiesz.secondOrderTerm_neg"
-      file: "PeriodicRiesz/UpperBound.lean"
+      file: "PeriodicRiesz/Energy/SecondOrder.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
-      literature_dependencies:
-        - "HasSecondOrderTerm: the asymptotic formula (2) for the minimal energy, D. P. Hardin, E. B. Saff, B. Z. Simanek, Y. Su, Int. Math. Res. Not. 2017, no. 12, 3529-3556"
+      literature_dependencies: []
     - declaration: "PeriodicRiesz.constA_zero"
       file: "PeriodicRiesz/UpperBound.lean"
       sorry_count: 0
@@ -476,8 +484,8 @@ fidelity:
     bound for C_{s,d} is proved for all bounded measurable domains, and the bound for the minimal energy
     also without the asymptotic formula (2). The rearrangement f^* is defined for all measurable f ≥ 0.
     Corrected statements: the Dirichlet kernel, the residue of the Epstein zeta function (factor |Λ|⁻¹), and
-    in Remark 2 the condition on the shortest vector (m(Λ)² ≤ δd/(2πe) and |Λ| = 1). The existence of the
-    constant C_{s,d} is a hypothesis; the other quoted results that are used are proved.
+    in Remark 2 the condition on the shortest vector (m(Λ)² ≤ δd/(2πe) and |Λ| = 1). The constant
+    C_{s,d} is defined as the limit for the lattice Z^d. The quoted results that are used are proved.
 
 review:
   status: "agent-reviewed"
@@ -485,7 +493,8 @@ review:
     - "Independent referee agents (reviews/rv1, rv2, rv3)"
   notes: >-
     Definitions, statements and proof documents were reviewed by agents. The statements added or changed in
-    answer to the reviews were not reviewed again. The main statements are checked by lake comparator
+    answer to the reviews were not reviewed again. The statements and the proof on paper of the asymptotic
+    formula (2) (blueprint/M09_SecondOrder.md) had their own review by an independent agent. The main statements are checked by lake comparator
     against the self-contained PeriodicRieszChallenge.lean.
 
 alignment:

@@ -55,6 +55,8 @@
     "PeriodicRiesz.proposition3",
     "PeriodicRiesz.bddBelow_energy",
     "PeriodicRiesz.minEnergy_le_integral_energy",
+    "PeriodicRiesz.hasSecondOrderTerm",
+    "PeriodicRiesz.HasSecondOrderTerm.eq_secondOrderConst",
     "PeriodicRiesz.secondOrderTerm_le_contEnergy",
     "PeriodicRiesz.secondOrderTerm_le_constA",
     "PeriodicRiesz.minEnergy_le_constA",

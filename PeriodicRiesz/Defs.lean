@@ -173,12 +173,19 @@ def constA (d : ℕ) (s : ℝ) : ℝ :=
       (2 ^ (d + 1) * Real.Gamma ((d : ℝ) / 2 + 1) * Real.Gamma (s / 2 + 1) *
         Real.Gamma ((d + s) / 2 + 1) * Real.Gamma (((d : ℝ) + 1) / 2))))
 
-/-- The asymptotic formula (2) for the minimal energy, with the constant `C = C_{s,d}`. The
-existence of such a constant, the same for all lattices, is a theorem of Hardin, Saff, Simanek and
-Su. -/
+/-- The asymptotic formula (2) for the minimal energy, with the constant `C = C_{s,d}`. -/
 def HasSecondOrderTerm (Λ : Submodule ℤ (Euc d)) (s C : ℝ) : Prop :=
   (fun n : ℕ ↦ minEnergy Λ s n - (meanConst Λ s * (n : ℝ) ^ 2 +
     C * ZLattice.covolume Λ ^ (-(s / d)) * (n : ℝ) ^ (1 + s / d))) =o[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (1 + s / d)
+
+/-- The constant `C_{s,d}` of the asymptotic formula (2). It is defined with the lattice `ℤ^d`:
+`C_{s,d} = lim (ℰ_{s,ℤ^d}(n) - c n²) / n^{1+s/d}`, where `c` is `meanConst`. The limit exists and
+the constant is the same for all lattices, see `PeriodicRiesz.hasSecondOrderTerm`. -/
+def secondOrderConst (d : ℕ) (s : ℝ) : ℝ :=
+  limUnder atTop fun n : ℕ ↦
+    (minEnergy (latticeOf (EuclideanSpace.basisFun (Fin d) ℝ).toBasis) s n -
+      meanConst (latticeOf (EuclideanSpace.basisFun (Fin d) ℝ).toBasis) s * (n : ℝ) ^ 2) /
+        (n : ℝ) ^ (1 + s / d)
 
 end PeriodicRiesz
